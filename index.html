@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WealthLoop Executive Ultimate — Full-Loop Personal Finance & Tax OS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; background-color: #f8fafc; color: #0f172a; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .privacy-blur { filter: blur(6px); user-select: none; transition: filter 0.2s ease; }
+    .nav-btn.active { background-color: #0f172a; color: #ffffff; box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.15); }
+    .nav-btn:not(.active) { color: #475569; }
+    .nav-btn:not(.active):hover { background-color: #e2e8f0; color: #0f172a; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- PIN LOCK OVERLAY -->
+  <div id="pinOverlay" class="fixed inset-0 bg-slate-900/95 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-8 text-center shadow-2xl border border-slate-200">
+      <div class="w-14 h-14 bg-slate-900 text-amber-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-2xl font-bold shadow-lg">🔒</div>
+      <h2 class="text-xl font-bold text-slate-900">WealthLoop Security Lock</h2>
+      <p class="text-sm text-slate-500 mt-1 mb-6">กรุณากรอกรหัส PIN 4 หลักเพื่อเข้าใช้งาน<br><span class="text-xs text-slate-400">(รหัสเริ่มต้น: 1234)</span></p>
+      <div class="flex justify-center gap-3 mb-4">
+        <input type="password" id="pinInput" maxlength="4" inputmode="numeric" placeholder="••••"
+          class="w-40 text-center text-2xl tracking-[0.5em] font-bold py-2.5 border-2 border-slate-300 rounded-xl focus:border-slate-900 focus:outline-none"
+          onkeyup="if(event.key==='Enter') window.verifyPin()" />
+      </div>
+      <p id="pinError" class="text-xs text-rose-600 font-medium h-4 mb-3"></p>
+      <button onclick="window.verifyPin()" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition">ปลดล็อกเข้าสู่ระบบ</button>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center font-bold text-lg shadow">W</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-bold text-slate-900 text-lg leading-tight">WealthLoop Executive</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">ULTIMATE</span>
+          </div>
+          <p class="text-xs text-slate-500">Full-Loop Personal Finance, Live Market & Thai Tax OS</p>
+        </div>
+      </div>
+
+      <!-- Global Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Period Filter -->
+        <div class="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200">
+          <select id="filterYear" onchange="window.renderAll()" class="bg-transparent text-xs font-semibold text-slate-700 px-2 py-1 focus:outline-none">
+            <option value="2026">ปี 2569 (2026)</option>
+            <option value="2025">ปี 2568 (2025)</option>
+            <option value="ALL">ทุกปี</option>
+          </select>
+          <span class="text-slate-300">|</span>
+          <select id="filterMonth" onchange="window.renderAll()" class="bg-transparent text-xs font-semibold text-slate-700 px-2 py-1 focus:outline-none">
+            <option value="ALL">ทั้งปี (12 เดือน)</option>
+            <option value="01">มกราคม</option><option value="02">กุมภาพันธ์</option><option value="03">มีนาคม</option>
+            <option value="04">เมษายน</option><option value="05">พฤษภาคม</option><option value="06">มิถุนายน</option>
+            <option value="07">กรกฎาคม</option><option value="08">สิงหาคม</option><option value="09">กันยายน</option>
+            <option value="10">ตุลาคม</option><option value="11">พฤศจิกายน</option><option value="12">ธันวาคม</option>
+          </select>
+        </div>
+
+        <button onclick="window.togglePrivacy()" id="privacyBtn" title="ซ่อน/แสดงตัวเลข"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center gap-1.5">
+          <span>👁️</span> <span id="privacyLabel">ซ่อนตัวเลข</span>
+        </button>
+
+        <button onclick="window.lockScreen()" title="ล็อกหน้าจอด้วย PIN"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700">
+          🔒 ล็อก
+        </button>
+
+        <button onclick="window.openModal('dataModal')"
+          class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700">
+          💾 สำรอง / CSV
+        </button>
+
+        <button onclick="window.openTxModal()"
+          class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm">
+          + บันทึกรายการ
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-2.5 overflow-x-auto">
+      <nav class="flex items-center gap-1.5 min-w-max">
+        <button onclick="window.switchTab('dashboard')" data-tab="dashboard" class="nav-btn active px-3.5 py-2 rounded-lg text-xs font-semibold transition">1. ภาพรวม & สุขภาพการเงิน</button>
+        <button onclick="window.switchTab('cashflow')" data-tab="cashflow" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition">2. บัญชี & กระแสเงินสด</button>
+        <button onclick="window.switchTab('debts')" data-tab="debts" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition">3. หนี้สิน & แผนปลดหนี้</button>
+        <button onclick="window.switchTab('portfolio')" data-tab="portfolio" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition">4. พอร์ตลงทุน Live & ที่ปรึกษา</button>
+        <button onclick="window.switchTab('tax')" data-tab="tax" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition">5. ประกันภัย & ภาษีไทย</button>
+        <button onclick="window.switchTab('goals')" data-tab="goals" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-semibold transition">6. เป้าหมาย & โค้ชการเงิน</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-content space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+          <p class="text-xs text-slate-400 font-medium">ความมั่งคั่งสุทธิ (Net Worth)</p>
+          <p id="kpiNetWorth" class="text-2xl font-bold mt-1 tabular-nums text-amber-400">฿0</p>
+          <p id="kpiAssetsDebts" class="text-[11px] text-slate-300 mt-2 tabular-nums">สินทรัพย์ ฿0 | หนี้สิน ฿0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">กระแสเงินสดสุทธิ (ช่วงที่เลือก)</p>
+          <p id="kpiNetCashflow" class="text-2xl font-bold mt-1 tabular-nums text-emerald-600">฿0</p>
+          <p id="kpiIncExp" class="text-[11px] text-slate-500 mt-2 tabular-nums">รับ ฿0 | จ่าย ฿0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">คะแนนสุขภาพการเงิน (Health Score)</p>
+          <div class="flex items-baseline gap-2 mt-1">
+            <p id="kpiHealthScore" class="text-2xl font-bold text-slate-900 tabular-nums">0</p>
+            <span class="text-xs text-slate-400">/ 100</span>
+            <span id="kpiHealthBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">ดีเยี่ยม</span>
+          </div>
+          <p id="kpiHealthSub" class="text-[11px] text-slate-500 mt-2">เงินสำรอง 0 เดือน | DSR 0%</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 font-medium">สรุปภาษีเงินได้บุคคลธรรมดาทั้งปี</p>
+          <p id="kpiTaxStatus" class="text-2xl font-bold mt-1 tabular-nums text-indigo-600">฿0</p>
+          <p id="kpiTaxSub" class="text-[11px] text-slate-500 mt-2 tabular-nums">ภาษีคำนวณ ฿0 | หัก ณ ที่จ่าย ฿0</p>
+        </div>
+      </div>
+
+      <!-- Charts Row 1: Cashflow & Asset Allocation -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-slate-900 text-sm">แนวโน้มรายรับ - รายจ่าย (รายเดือน)</h2>
+            <span class="text-xs text-slate-400">หน่วย: บาท</span>
+          </div>
+          <div class="h-64"><canvas id="cashflowChart"></canvas></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm mb-3">สัดส่วนสินทรัพย์ (Asset Allocation)</h2>
+            <div class="h-48"><canvas id="assetChart"></canvas></div>
+          </div>
+          <div id="assetLegend" class="mt-3 space-y-1 text-xs text-slate-600"></div>
+        </div>
+      </div>
+
+      <!-- Charts Row 2: Net Worth History Snapshot -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm">กราฟการเติบโตของความมั่งคั่งสุทธิ (Net Worth History)</h2>
+            <p class="text-xs text-slate-500">ติดตามการสะสมความมั่งคั่งรายเดือน ระบบบันทึก Snapshot เดือนปัจจุบันให้อัตโนมัติ</p>
+          </div>
+          <button onclick="window.recordNetWorthSnapshot(true)" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">
+            📌 บันทึก Snapshot เดือนนี้
+          </button>
+        </div>
+        <div class="h-56"><canvas id="netWorthChart"></canvas></div>
+      </div>
+
+      <!-- Next Best Actions & Liquidity Alerts -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-slate-900 text-sm mb-3">คำแนะนำเชิงกลยุทธ์อัตโนมัติ (Next Best Actions & Liquidity Alerts)</h2>
+        <div id="nbaContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ACCOUNTS & CASHFLOW ==================== -->
+    <section id="tab-cashflow" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">บัญชีเงินฝากและเงินสด (Bank Accounts)</h2>
+            <p class="text-xs text-slate-500">ยอดเงินอัปเดตอัตโนมัติตามรายรับ รายจ่าย ชำระหนี้ และลงทุน</p>
+          </div>
+          <button onclick="window.openAccountModal()" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มบัญชี</button>
+        </div>
+        <div id="accountsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">รายการประจำรายเดือน (Recurring Bills & Income)</h2>
+            <p class="text-xs text-slate-500">กด "บันทึกรอบนี้" เพื่อตัดหรือรับเงินเข้าบัญชีทันทีในคลิกเดียว</p>
+          </div>
+          <button onclick="window.openModal('recurringModal')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold">+ เพิ่มรายการประจำ</button>
+        </div>
+        <div id="recurringGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 class="font-bold text-slate-900 text-base">สมุดบันทึกรายการเดินบัญชี (Transactions Ledger)</h2>
+          <div class="flex items-center gap-2">
+            <select id="txTypeFilter" onchange="window.renderTransactions()" class="text-xs border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <option value="ALL">ทุกประเภท</option>
+              <option value="income">รายรับ</option>
+              <option value="expense">รายจ่าย</option>
+              <option value="transfer">โอนย้าย</option>
+            </select>
+            <button onclick="window.openTxModal()" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มรายการ</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase">
+                <th class="py-2.5 px-3">วันที่</th>
+                <th class="py-2.5 px-3">รายการ</th>
+                <th class="py-2.5 px-3">หมวดหมู่ / แท็กภาษี</th>
+                <th class="py-2.5 px-3">บัญชี / บัตร</th>
+                <th class="py-2.5 px-3 text-right">จำนวนเงิน</th>
+                <th class="py-2.5 px-3 text-center">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DEBTS & CREDIT CARDS ==================== -->
+    <section id="tab-debts" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">กลุ่มวงเงินร่วมบัตรเครดิต (Shared Credit Limit Pools)</h2>
+            <p class="text-xs text-slate-500">สำหรับบัตรเครดิตธนาคารเดียวกันที่ใช้วงเงินร่วมกัน ระบบจะรวมยอดใช้จ่ายทุกใบในกลุ่มเพื่อคำนวณวงเงินคงเหลือจริง</p>
+          </div>
+          <button onclick="window.openModal('poolModal')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 rounded-lg text-xs font-bold">+ สร้างกลุ่มวงเงินร่วม</button>
+        </div>
+        <div id="creditPoolsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">บัตรเครดิต (Credit Cards)</h2>
+            <p class="text-xs text-slate-500">แยกหน้าบัตรและวันตัดรอบอิสระ พร้อมปุ่มชำระบิลที่ตัดเงินจากบัญชีและคืนวงเงินอัตโนมัติ</p>
+          </div>
+          <button onclick="window.openCreditCardModal()" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มบัตรเครดิต</button>
+        </div>
+        <div id="creditCardsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">สินเชื่อและหนี้ระยะยาว (Loans & Mortgage)</h2>
+            <p class="text-xs text-slate-500">ดอกเบี้ยสินเชื่อบ้านที่ชำระในแต่ละงวดจะถูกส่งไปลดหย่อนภาษีเงินได้ให้อัตโนมัติ (สูงสุด 100,000 บาท)</p>
+          </div>
+          <button onclick="window.openModal('loanModal')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มสินเชื่อ</button>
+        </div>
+        <div id="loansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="font-bold text-slate-900 text-sm">จำลองแผนปลดหนี้: Avalanche (ดอกเบี้ยสูงก่อน) vs. Snowball (ยอดน้อยก่อน)</h3>
+              <p class="text-xs text-slate-500">ทดลองใส่เงินโปะเพิ่มต่อเดือนเพื่อดูดอกเบี้ยและเวลาที่ประหยัดได้</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-medium text-slate-600">โปะเพิ่ม/เดือน:</span>
+              <input type="number" id="extraPayInput" value="5000" step="1000" onchange="window.renderDebtPlanner()"
+                class="w-28 text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-1.5 text-right" />
+            </div>
+          </div>
+          <div id="debtStrategyResult" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PORTFOLIO LIVE & INVESTMENT ADVISOR ==================== -->
+    <section id="tab-portfolio" class="tab-content hidden space-y-6">
+
+      <!-- Live Market Ticker & Sync Bar -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <h2 class="font-bold text-base text-white">Live Market Feed (หุ้นไทย SET • หุ้น/ETF สหรัฐฯ USD • ทองคำ • USD/THB)</h2>
+            </div>
+            <p id="marketSyncStatus" class="text-xs text-slate-400 mt-1">พร้อมดึงราคาตลาดล่าสุดอัตโนมัติ (รองรับหุ้นไทย .BK, หุ้น/ETF สหรัฐฯ สกุล USD และอัตราแลกเปลี่ยน)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center bg-slate-800 border border-slate-700 rounded-lg px-3 py-1.5 text-xs">
+              <span class="text-slate-400 mr-1.5">USD/THB:</span>
+              <input type="number" id="fxRateInput" value="34.50" step="0.05" onchange="window.updateFxRate()" class="w-16 bg-transparent font-bold text-amber-400 focus:outline-none text-right" />
+            </div>
+            <button onclick="window.syncAllMarketPrices()" id="syncMarketBtn" class="px-4 py-2 bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold rounded-xl text-xs transition flex items-center gap-1.5">
+              🔄 อัปเดตราคาตลาด Live ทั้งพอร์ต
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portfolio Assets Grid -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">พอร์ตการลงทุนและสินทรัพย์ (หุ้นไทย THB / หุ้นสหรัฐฯ USD / กองทุนรวม / ทองคำ)</h2>
+            <p class="text-xs text-slate-500">สินทรัพย์ที่ซื้อขายในอเมริกาจะแสดงทั้งยอด <strong>USD</strong> และยอดแปลงเป็น <strong>THB</strong> พร้อมต้นทุน USD ที่แท้จริง</p>
+          </div>
+          <button onclick="window.openAssetModal()" class="px-3.5 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มสินทรัพย์ / หุ้นไทย / หุ้น US</button>
+        </div>
+        <div id="assetsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- Smart Investment Advisor & Goal DCA Planner -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Smart Rebalancing -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="font-bold text-slate-900 text-base">ระบบแนะนำจัดพอร์ตและปรับสมดุล (Smart Rebalancing)</h2>
+              <p class="text-xs text-slate-500">วิเคราะห์พอร์ตจริงเทียบกับสัดส่วนที่เหมาะสมตามระดับความเสี่ยง</p>
+            </div>
+            <select id="riskProfileSelect" onchange="window.renderRebalance()" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-1.5">
+              <option value="conservative">อนุรักษนิยม (เงินสด 35% / ตราสารหนี้ 35% / หุ้นไทย 15% / หุ้นโลก 15%)</option>
+              <option value="balanced" selected>สมดุล (เงินสด 15% / ตราสารหนี้ 25% / หุ้นไทย 20% / หุ้นโลก 30% / ทองคำ 10%)</option>
+              <option value="growth">เติบโตเชิงรุก (เงินสด 10% / ตราสารหนี้ 15% / หุ้นไทย 20% / หุ้นโลก 45% / ทองคำ 10%)</option>
+            </select>
+          </div>
+          <div id="rebalanceTableContainer"></div>
+          <div id="investAdviceBox" class="mt-4 p-3.5 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950"></div>
+        </div>
+
+        <!-- Goal-Based DCA Calculator -->
+        <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-bold text-amber-400 text-sm mb-1">🎯 คำนวณแผนลงทุน DCA สู่เป้าหมาย</h3>
+            <p class="text-xs text-slate-300 mb-4">คำนวณยอดออมต่อเดือนที่ต้องลงทุนเพิ่มจากพอร์ตปัจจุบัน</p>
+
+            <div class="space-y-3 text-xs">
+              <div>
+                <label class="block text-slate-400 mb-1">เป้าหมายพอร์ตในอนาคต (บาท)</label>
+                <input type="number" id="dcaTargetInput" value="5000000" step="500000" oninput="window.renderDcaPlanner()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 font-bold text-white" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-slate-400 mb-1">ระยะเวลา (ปี)</label>
+                  <input type="number" id="dcaYearsInput" value="15" min="1" max="40" oninput="window.renderDcaPlanner()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 font-bold text-white" />
+                </div>
+                <div>
+                  <label class="block text-slate-400 mb-1">ผลตอบแทนคาดหวัง (%/ปี)</label>
+                  <input type="number" id="dcaRateInput" value="7.5" step="0.5" oninput="window.renderDcaPlanner()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 font-bold text-emerald-400" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="dcaResultBox" class="mt-5 pt-4 border-t border-slate-700 space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: INSURANCE & THAI TAX ==================== -->
+    <section id="tab-tax" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">พอร์ตประกันภัยและบริหารความเสี่ยง (Protection & Insurance)</h2>
+            <p class="text-xs text-slate-500">กด "ชำระเบี้ยปีนี้" เพื่อตัดเงินจากบัญชีและส่งยอดเบี้ยเข้าสู่สิทธิ์ลดหย่อนภาษีอัตโนมัติ</p>
+          </div>
+          <button onclick="window.openModal('insuranceModal')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ เพิ่มกรมธรรม์</button>
+        </div>
+        <div id="insuranceGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">ระบบคำนวณและวางแผนภาษีเงินได้บุคคลธรรมดา (Thai Tax Engine)</h2>
+            <p class="text-xs text-slate-500">ดึงข้อมูลรายได้ทั้งปี กองทุน RMF/ThaiESG เบี้ยประกัน และดอกเบี้ยบ้านมาคำนวณอัตโนมัติ</p>
+          </div>
+          <span id="taxYearLabel" class="px-3 py-1 bg-indigo-50 text-indigo-700 font-bold text-xs rounded-full">ปีภาษี 2569</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">กองทุนสำรองเลี้ยงชีพ (PVD/กบข.)</label>
+            <input type="number" id="taxPvd" value="36000" onchange="window.saveTaxSettings()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ประกันสังคมทั้งปี (สูงสุด 9,000)</label>
+            <input type="number" id="taxSso" value="9000" max="9000" onchange="window.saveTaxSettings()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">ลดหย่อนครอบครัว (คู่สมรส/บุตร/บิดามารดา)</label>
+            <input type="number" id="taxFamily" value="60000" onchange="window.saveTaxSettings()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-indigo-700 mb-1">ภาษีหัก ณ ที่จ่ายสะสมทั้งปี (WHT)</label>
+            <input type="number" id="taxWht" value="28000" onchange="window.saveTaxSettings()" class="w-full text-xs font-bold border-2 border-indigo-300 rounded-lg px-3 py-2 bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 space-y-3" id="taxBreakdownContainer"></div>
+
+          <div class="bg-slate-900 text-white rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="font-bold text-amber-400 text-sm mb-1">Tax Saving Simulator</h3>
+              <p class="text-xs text-slate-300 mb-4">ทดลองซื้อลดหย่อนเพิ่มเพื่อดูภาษีที่ประหยัดได้ทันที</p>
+
+              <div class="space-y-4">
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span>ซื้อ RMF / ประกันบำนาญเพิ่ม</span>
+                    <span id="simRmfVal" class="font-bold text-amber-400 tabular-nums">฿0</span>
+                  </div>
+                  <input type="range" id="simRmfSlider" min="0" max="200000" step="5000" value="0" oninput="window.renderTax()" class="w-full accent-amber-400" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs mb-1">
+                    <span>ซื้อกองทุน ThaiESG เพิ่ม</span>
+                    <span id="simEsgVal" class="font-bold text-emerald-400 tabular-nums">฿0</span>
+                  </div>
+                  <input type="range" id="simEsgSlider" min="0" max="300000" step="5000" value="0" oninput="window.renderTax()" class="w-full accent-emerald-400" />
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-700 space-y-2">
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">ภาษีที่ประหยัดเพิ่มได้:</span>
+                <span id="simTaxSaved" class="font-bold text-emerald-400 text-sm tabular-nums">฿0</span>
+              </div>
+              <div class="flex justify-between text-xs">
+                <span class="text-slate-400">สรุปปลายปีหลังจำลอง:</span>
+                <span id="simNetResult" class="font-bold text-white tabular-nums">฿0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: GOALS & ACADEMY ==================== -->
+    <section id="tab-goals" class="tab-content hidden space-y-6">
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-base">เป้าหมายทางการเงิน (Financial Goals Tracker)</h2>
+            <p class="text-xs text-slate-500">เชื่อมยอดเงินกับบัญชีเงินฝากหรือพอร์ตลงทุนจริงแบบ Real-time</p>
+          </div>
+          <button onclick="window.openModal('goalModal')" class="px-3 py-1.5 bg-slate-900 text-white rounded-lg text-xs font-semibold">+ สร้างเป้าหมาย</button>
+        </div>
+        <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-slate-900 text-base mb-1">บันได 5 ขั้นสู่ความมั่งคั่ง (5-Step Financial Pyramid)</h2>
+        <p class="text-xs text-slate-500 mb-4">ประเมินสถานะปัจจุบันของคุณจากข้อมูลจริงในระบบ</p>
+        <div id="pyramidContainer" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Transaction Modal (Supports Add & Edit) -->
+  <div id="txModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 id="txModalTitle" class="font-bold text-slate-900 text-base mb-4">บันทึกรายการเดินบัญชี</h3>
+      <input type="hidden" id="txEditId" value="" />
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ประเภท</label>
+            <select id="txType" onchange="window.toggleTxFields()" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="expense">รายจ่าย (Expense)</option>
+              <option value="income">รายรับ (Income)</option>
+              <option value="transfer">โอนย้ายระหว่างบัญชี (Transfer)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">วันที่</label>
+            <input type="date" id="txDate" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อรายการ</label>
+          <input type="text" id="txTitle" placeholder="เช่น เงินเดือน, ค่าอาหาร, เติมน้ำมัน" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+            <input type="number" id="txAmount" placeholder="0.00" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+          <div id="txTaxGroup">
+            <label class="block font-semibold text-slate-600 mb-1">หมวดหมู่ / ประเภทเงินได้</label>
+            <select id="txCategory" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="อาหารและเครื่องดื่ม">อาหารและเครื่องดื่ม</option>
+              <option value="เดินทางและรถยนต์">เดินทางและรถยนต์</option>
+              <option value="ที่อยู่อาศัยและบิล">ที่อยู่อาศัยและบิล</option>
+              <option value="ครอบครัวและบุตร">ครอบครัวและบุตร</option>
+              <option value="ช้อปปิ้งและไลฟ์สไตล์">ช้อปปิ้งและไลฟ์สไตล์</option>
+              <option value="40(1)-(2) เงินเดือน/โบนัส">40(1)-(2) เงินเดือน/โบนัส (ภาษี)</option>
+              <option value="40(8) รายได้เสริม/ธุรกิจ">40(8) รายได้เสริม/ธุรกิจ (ภาษี)</option>
+              <option value="เงินปันผล/ดอกเบี้ย">เงินปันผล/ดอกเบี้ย</option>
+              <option value="ชำระบัตรเครดิต">ชำระบัตรเครดิต</option>
+              <option value="การลงทุน">การลงทุน</option>
+              <option value="ประกันภัย">ประกันภัย</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label id="txSourceLabel" class="block font-semibold text-slate-600 mb-1">ชำระผ่านบัญชี / บัตรเครดิต</label>
+          <select id="txAccount" class="w-full border border-slate-300 rounded-lg px-3 py-2"></select>
+        </div>
+        <div id="txDestGroup" class="hidden">
+          <label class="block font-semibold text-slate-600 mb-1">โอนเข้าบัญชีปลายทาง</label>
+          <select id="txDestAccount" class="w-full border border-slate-300 rounded-lg px-3 py-2"></select>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('txModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveTransaction()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกรายการ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Account Modal (Supports Add & Edit) -->
+  <div id="accountModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 id="accModalTitle" class="font-bold text-slate-900 text-base mb-4">เพิ่มบัญชีเงินฝาก</h3>
+      <input type="hidden" id="accEditId" value="" />
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อบัญชี / ธนาคาร</label>
+          <input type="text" id="accName" placeholder="เช่น KBank เงินเดือน, SCB เงินสำรองฉุกเฉิน" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ประเภท</label>
+            <select id="accType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="ออมทรัพย์">ออมทรัพย์</option>
+              <option value="เงินฝากประจำ/ดิจิทัล">เงินฝากประจำ/ดิจิทัล</option>
+              <option value="เงินสด">เงินสด</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ยอดเงินคงเหลือ (บาท)</label>
+            <input type="number" id="accBalance" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('accountModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveAccount()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกบัญชี</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shared Credit Pool Modal -->
+  <div id="poolModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-1">สร้างกลุ่มวงเงินร่วมบัตรเครดิต</h3>
+      <p class="text-xs text-slate-500 mb-4">สำหรับบัตรหลายใบในธนาคารเดียวกันที่แชร์วงเงินเดียวกัน</p>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อกลุ่มวงเงิน (เช่น KBank Shared Limit)</label>
+          <input type="text" id="poolName" placeholder="เช่น KBank Shared Pool" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">วงเงินรวมทั้งหมดของกลุ่ม (บาท)</label>
+          <input type="number" id="poolLimit" value="100000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('poolModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.savePool()" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">สร้างกลุ่มวงเงิน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Credit Card Modal -->
+  <div id="ccModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-4">เพิ่มบัตรเครดิต</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อหน้าบัตร</label>
+          <input type="text" id="ccName" placeholder="เช่น KBank Platinum, Citi Cash Back" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ผูกกลุ่มวงเงินร่วม (ถ้าแชร์วงเงินกับบัตรอื่น)</label>
+          <select id="ccPoolId" onchange="window.toggleCcLimitInput()" class="w-full border border-slate-300 rounded-lg px-3 py-2"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div id="ccLimitGroup">
+            <label class="block font-semibold text-slate-600 mb-1">วงเงินบัตรเดี่ยว (บาท)</label>
+            <input type="number" id="ccLimit" value="50000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ยอดค้างชำระปัจจุบัน (บาท)</label>
+            <input type="number" id="ccBalance" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">วันสรุปยอด (ทุกวันที่)</label>
+            <input type="number" id="ccStatementDay" value="15" min="1" max="31" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">วันครบกำหนดชำระ (ทุกวันที่)</label>
+            <input type="number" id="ccDueDay" value="5" min="1" max="31" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('ccModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveCreditCard()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกบัตรเครดิต</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loan Modal -->
+  <div id="loanModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-4">เพิ่มสินเชื่อ / หนี้ระยะยาว</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อสินเชื่อ</label>
+          <input type="text" id="loanName" placeholder="เช่น สินเชื่อบ้าน ธอส., สินเชื่อรถยนต์" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ประเภทสินเชื่อ</label>
+            <select id="loanType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="mortgage">สินเชื่อบ้าน (ลดหย่อนภาษีได้)</option>
+              <option value="auto">สินเชื่อรถยนต์</option>
+              <option value="personal">สินเชื่อส่วนบุคคล</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ดอกเบี้ยต่อปี (%)</label>
+            <input type="number" id="loanRate" value="3.5" step="0.1" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">เงินต้นคงเหลือ (บาท)</label>
+            <input type="number" id="loanBalance" value="2500000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ค่างวดขั้นต่ำ/เดือน (บาท)</label>
+            <input type="number" id="loanMinPay" value="15000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('loanModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveLoan()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกสินเชื่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Asset Modal (Supports Add & Edit + Native USD Support) -->
+  <div id="assetModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 id="assetModalTitle" class="font-bold text-slate-900 text-base mb-1">เพิ่มสินทรัพย์ลงทุน / หุ้นไทย / หุ้นอเมริกา (USD)</h3>
+      <p class="text-[11px] text-slate-500 mb-4">เลือกตลาด "หุ้น/ETF สหรัฐฯ (USD)" เพื่อกรอกต้นทุนและราคาเป็นดอลลาร์สหรัฐฯ</p>
+      <input type="hidden" id="assetEditId" value="" />
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">ชื่อหุ้น / กองทุน / สินทรัพย์</label>
+            <input type="text" id="assetName" placeholder="เช่น JEPQ, VOO, PTT, ADVANC" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block font-semibold text-indigo-700 mb-1">Ticker (ดึงราคา)</label>
+            <input type="text" id="assetTicker" placeholder="เช่น JEPQ" class="w-full border border-indigo-300 rounded-lg px-3 py-2 font-bold uppercase" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ตลาด / สกุลเงิน</label>
+            <select id="assetMarket" onchange="window.onAssetMarketChange()" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+              <option value="US_STOCK">🇺🇸 หุ้น/ETF สหรัฐฯ (USD)</option>
+              <option value="TH_STOCK">🇹🇭 หุ้นไทย (SET / THB)</option>
+              <option value="FUND">📊 กองทุนรวมไทย (THB)</option>
+              <option value="GOLD">🪙 ทองคำ (THB)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">กลุ่มสินทรัพย์</label>
+            <select id="assetClass" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+              <option value="global_equity">หุ้นต่างประเทศ</option>
+              <option value="thai_equity">หุ้นไทย</option>
+              <option value="bond">ตราสารหนี้/สหกรณ์</option>
+              <option value="alt">ทองคำ/ทางเลือก</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">สิทธิ์ภาษี</label>
+            <select id="assetTaxTag" class="w-full border border-slate-300 rounded-lg px-2 py-2">
+              <option value="NONE">ทั่วไป</option>
+              <option value="RMF">RMF</option>
+              <option value="THAIESG">ThaiESG</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">จำนวนหุ้น / หน่วยที่ถือ</label>
+            <input type="number" id="assetUnits" value="100" step="any" oninput="window.autoCalcAssetValue()" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 font-bold bg-white" />
+          </div>
+          <div>
+            <label id="assetPriceLabel" class="block font-semibold text-indigo-700 mb-1">ราคาตลาดต่อหน่วย (USD)</label>
+            <input type="number" id="assetPrice" value="56.20" step="any" oninput="window.autoCalcAssetValue()" class="w-full border border-indigo-300 rounded-lg px-2.5 py-1.5 font-bold bg-white" />
+          </div>
+        </div>
+
+        <div id="assetUsdCostGroup" class="bg-indigo-50/70 p-3 rounded-xl border border-indigo-200 grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-indigo-900 mb-1">ต้นทุนซื้อรวม (USD)</label>
+            <input type="number" id="assetCostUsd" value="5200" step="any" oninput="window.autoCalcAssetValue()" class="w-full border border-indigo-300 rounded-lg px-2.5 py-1.5 font-bold bg-white" />
+          </div>
+          <div>
+            <label class="block font-semibold text-indigo-900 mb-1">มูลค่าปัจจุบัน (USD)</label>
+            <input type="number" id="assetValueUsd" value="5620" step="any" readonly class="w-full border border-indigo-200 rounded-lg px-2.5 py-1.5 font-bold bg-indigo-100/60 text-indigo-950" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ต้นทุนรวมแปลงเป็นบาท (THB)</label>
+            <input type="number" id="assetCost" value="179400" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">มูลค่าปัจจุบันเป็นบาท (THB)</label>
+            <input type="number" id="assetValue" value="193890" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ยอดซื้อเพิ่มในปีภาษีนี้ (เฉพาะ RMF/ThaiESG บาท)</label>
+          <input type="number" id="assetYtdBuy" value="0" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('assetModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveAsset()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกสินทรัพย์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Insurance Modal -->
+  <div id="insuranceModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-4">เพิ่มกรมธรรม์ประกันภัย</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อแบบประกัน</label>
+          <input type="text" id="insName" placeholder="เช่น iShield โรคร้ายแรง, ประกันสุขภาพเหมาจ่าย" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">หมวดลดหย่อนภาษี</label>
+            <select id="insType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="life">ประกันชีวิตทั่วไป (สูงสุด 100k)</option>
+              <option value="health">ประกันสุขภาพตนเอง (สูงสุด 25k)</option>
+              <option value="annuity">ประกันชีวิตแบบบำนาญ (สูงสุด 200k)</option>
+              <option value="none">ไม่ลดหย่อนภาษี (เช่น ประกันรถ/ลูก)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">เบี้ยประกันต่อปี (บาท)</label>
+            <input type="number" id="insPremium" value="25000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ทุนประกันคุ้มครอง (บาท)</label>
+          <input type="number" id="insCoverage" value="1000000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('insuranceModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveInsurance()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึกกรมธรรม์</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recurring Modal -->
+  <div id="recurringModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-4">เพิ่มรายการประจำรายเดือน</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อรายการ</label>
+          <input type="text" id="recTitle" placeholder="เช่น เงินเดือนประจำ, ค่าอินเทอร์เน็ตไฟเบอร์" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ประเภท</label>
+            <select id="recType" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="income">รายรับประจำ</option>
+              <option value="expense">รายจ่ายประจำ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">จำนวนเงิน (บาท)</label>
+            <input type="number" id="recAmount" value="1000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">หมวดหมู่</label>
+          <input type="text" id="recCategory" value="40(1)-(2) เงินเดือน/โบนัส" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('recurringModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveRecurring()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Goal Modal -->
+  <div id="goalModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <h3 class="font-bold text-slate-900 text-base mb-4">สร้างเป้าหมายทางการเงิน</h3>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 mb-1">ชื่อเป้าหมาย</label>
+          <input type="text" id="goalTitle" placeholder="เช่น กองทุนการศึกษาบุตร, ซื้อบ้านใหม่" class="w-full border border-slate-300 rounded-lg px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ยอดเงินเป้าหมาย (บาท)</label>
+            <input type="number" id="goalTarget" value="500000" class="w-full border border-slate-300 rounded-lg px-3 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">อ้างอิงยอดเงินจาก</label>
+            <select id="goalSource" class="w-full border border-slate-300 rounded-lg px-3 py-2">
+              <option value="CASH">รวมเงินฝากทุกบัญชี</option>
+              <option value="INVEST">รวมพอร์ตการลงทุน</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button onclick="window.closeModal('goalModal')" class="px-4 py-2 rounded-lg border border-slate-200 text-xs font-semibold">ยกเลิก</button>
+        <button onclick="window.saveGoal()" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold">สร้างเป้าหมาย</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data & Security Modal -->
+  <div id="dataModal" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl space-y-5">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-base">จัดการข้อมูล สำรองไฟล์ & ตั้งค่า PIN</h3>
+        <button onclick="window.closeModal('dataModal')" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+        <h4 class="font-bold text-xs text-slate-800">ความปลอดภัย (PIN Lock 4 หลัก)</h4>
+        <div class="flex items-center justify-between gap-2">
+          <label class="flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" id="pinAutoLock" onchange="window.toggleAutoLock()" /> ล็อกอัตโนมัติทุกครั้งที่เปิดแอป
+          </label>
+          <div class="flex items-center gap-1.5">
+            <input type="text" id="newPinInput" maxlength="4" placeholder="PIN ใหม่" class="w-20 text-xs border border-slate-300 rounded-lg px-2 py-1 text-center" />
+            <button onclick="window.updatePin()" class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-xs font-semibold">เปลี่ยน PIN</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-xs text-slate-800">นำเข้า Statement ธนาคาร (CSV)</h4>
+          <button onclick="window.downloadSampleCsv()" class="text-[11px] text-indigo-600 font-semibold hover:underline">ดาวน์โหลดไฟล์ CSV ตัวอย่าง</button>
+        </div>
+        <input type="file" id="csvFileInput" accept=".csv" onchange="window.handleCsvUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-900 file:text-white" />
+      </div>
+
+      <div class="space-y-2">
+        <h4 class="font-bold text-xs text-slate-800">สำรองข้อมูลทั้งระบบ (JSON Backup)</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="window.exportJson()" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold">⬇️ Export สำรองข้อมูล (JSON)</button>
+          <label class="py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold text-center cursor-pointer">
+            ⬆️ Import กู้คืนข้อมูล (JSON)
+            <input type="file" accept=".json" onchange="window.importJson(event)" class="hidden" />
+          </label>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="window.loadDemoData()" class="py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold">โหลดข้อมูลตัวอย่าง</button>
+          <button onclick="window.resetAllData()" class="py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold">🗑️ ล้างข้อมูลเริ่มต้นใช้งานจริง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT ENGINE ==================== -->
+  <script>
+    (function() {
+      const STORAGE_KEY = 'wealthloop_executive_ultimate_v4';
+      let cashflowChartInstance = null;
+      let assetChartInstance = null;
+      let netWorthChartInstance = null;
+
+      const defaultState = {
+        settings: { privacy: false, pin: '1234', autoLock: false, fxRate: 34.50 },
+        taxSettings: { pvd: 45000, sso: 9000, family: 90000, wht: 32000 },
+        netWorthHistory: [
+          { month: '2026-06', label: 'มิ.ย. 69', netWorth: 1420000 },
+          { month: '2026-07', label: 'ก.ค. 69', netWorth: 1495000 },
+          { month: '2026-08', label: 'ส.ค. 69', netWorth: 1580000 },
+          { month: '2026-09', label: 'ก.ย. 69', netWorth: 1690000 },
+          { month: '2026-10', label: 'ต.ค. 69', netWorth: 1765000 }
+        ],
+        accounts: [
+          { id: 'acc1', name: 'KBank เงินเดือน & ใช้จ่าย', type: 'ออมทรัพย์', balance: 145000 },
+          { id: 'acc2', name: 'SCB เงินสำรองฉุกเฉิน', type: 'เงินฝากประจำ/ดิจิทัล', balance: 320000 }
+        ],
+        creditPools: [
+          { id: 'pool1', name: 'KBank Shared Credit Pool', limit: 120000 }
+        ],
+        creditCards: [
+          { id: 'cc1', name: 'KBank Platinum', poolId: 'pool1', limit: 0, balance: 18500, statementDay: 15, dueDay: 5 },
+          { id: 'cc2', name: 'KBank Titanium', poolId: 'pool1', limit: 0, balance: 6200, statementDay: 15, dueDay: 5 },
+          { id: 'cc3', name: 'Central The 1 Luxe', poolId: '', limit: 80000, balance: 9400, statementDay: 20, dueDay: 10 }
+        ],
+        loans: [
+          { id: 'loan1', name: 'สินเชื่อบ้าน ธอส.', type: 'mortgage', rate: 3.25, balance: 2850000, minPay: 18500, ytdInterest: 68000 },
+          { id: 'loan2', name: 'สินเชื่อส่วนบุคคล', type: 'personal', rate: 14.5, balance: 85000, minPay: 4500, ytdInterest: 9500 }
+        ],
+        assets: [
+          { id: 'ast1', name: 'JPMorgan Nasdaq Equity (JEPQ)', ticker: 'JEPQ', market: 'US_STOCK', assetClass: 'global_equity', taxTag: 'NONE', units: 120, price: 56.20, costUsd: 6240, cost: 215280, value: 232668, ytdBuy: 0, lastSync: '' },
+          { id: 'ast2', name: 'Vanguard S&P 500 ETF (VOO)', ticker: 'VOO', market: 'US_STOCK', assetClass: 'global_equity', taxTag: 'NONE', units: 10, price: 548.00, costUsd: 4950, cost: 170775, value: 189060, ytdBuy: 0, lastSync: '' },
+          { id: 'ast3', name: 'PTT ปตท. (หุ้นปันผลไทย)', ticker: 'PTT.BK', market: 'TH_STOCK', assetClass: 'thai_equity', taxTag: 'NONE', units: 3000, price: 32.50, costUsd: 0, cost: 92000, value: 97500, ytdBuy: 0, lastSync: '' },
+          { id: 'ast4', name: 'ADVANC แอดวานซ์ อินโฟร์ฯ', ticker: 'ADVANC.BK', market: 'TH_STOCK', assetClass: 'thai_equity', taxTag: 'NONE', units: 300, price: 285.00, costUsd: 0, cost: 78000, value: 85500, ytdBuy: 0, lastSync: '' },
+          { id: 'ast5', name: 'กองทุน RMF หุ้นโลก', ticker: '', market: 'FUND', assetClass: 'global_equity', taxTag: 'RMF', units: 12000, price: 16.33, costUsd: 0, cost: 180000, value: 196000, ytdBuy: 80000, lastSync: '' },
+          { id: 'ast6', name: 'กองทุน ThaiESG ตราสารหนี้', ticker: '', market: 'FUND', assetClass: 'bond', taxTag: 'THAIESG', units: 10000, price: 10.35, costUsd: 0, cost: 100000, value: 103500, ytdBuy: 50000, lastSync: '' }
+        ],
+        insurances: [
+          { id: 'ins1', name: 'ประกันชีวิตตลอดชีพ (ลดหย่อนหลัก)', type: 'life', premium: 45000, coverage: 1500000, paidThisYear: true },
+          { id: 'ins2', name: 'ประกันสุขภาพเหมาจ่าย + โรคร้ายแรง', type: 'health', premium: 28000, coverage: 5000000, paidThisYear: true },
+          { id: 'ins3', name: 'ประกันชีวิตแบบบำนาญ', type: 'annuity', premium: 50000, coverage: 1000000, paidThisYear: true }
+        ],
+        recurring: [
+          { id: 'rec1', title: 'เงินเดือนประจำ', type: 'income', amount: 85000, category: '40(1)-(2) เงินเดือน/โบนัส' },
+          { id: 'rec2', title: 'ค่าอินเทอร์เน็ต & มือถือ', type: 'expense', amount: 1290, category: 'ที่อยู่อาศัยและบิล' },
+          { id: 'rec3', title: 'ค่าใช้จ่ายครอบครัวและบุตร', type: 'expense', amount: 12000, category: 'ครอบครัวและบุตร' }
+        ],
+        goals: [
+          { id: 'g1', title: 'เงินสำรองฉุกเฉิน 6 เดือน', target: 300000, source: 'CASH' },
+          { id: 'g2', title: 'พอร์ตเกษียณ & การศึกษาบุตร 1.5 ล้าน', target: 1500000, source: 'INVEST' }
+        ],
+        transactions: [
+          { id: 't1', date: '2026-11-01', title: 'เงินเดือนประจำเดือน พ.ย.', type: 'income', amount: 85000, category: '40(1)-(2) เงินเดือน/โบนัส', accountId: 'acc1' },
+          { id: 't2', date: '2026-11-05', title: 'ค่าอาหารและกาแฟ', type: 'expense', amount: 4500, category: 'อาหารและเครื่องดื่ม', accountId: 'cc1' },
+          { id: 't3', date: '2026-11-10', title: 'เติมน้ำมันและทางด่วน', type: 'expense', amount: 3200, category: 'เดินทางและรถยนต์', accountId: 'cc2' },
+          { id: 't4', date: '2026-10-01', title: 'เงินเดือนประจำเดือน ต.ค.', type: 'income', amount: 85000, category: '40(1)-(2) เงินเดือน/โบนัส', accountId: 'acc1' },
+          { id: 't5', date: '2026-10-15', title: 'ค่าใช้จ่ายในบ้าน', type: 'expense', amount: 18000, category: 'ที่อยู่อาศัยและบิล', accountId: 'acc1' },
+          { id: 't6', date: '2026-09-01', title: 'เงินเดือนประจำเดือน ก.ย.', type: 'income', amount: 85000, category: '40(1)-(2) เงินเดือน/โบนัส', accountId: 'acc1' },
+          { id: 't7', date: '2026-09-18', title: 'รายได้เสริมที่ปรึกษา', type: 'income', amount: 25000, category: '40(8) รายได้เสริม/ธุรกิจ', accountId: 'acc1' },
+          { id: 't8', date: '2026-09-20', title: 'ค่าช้อปปิ้งและของใช้', type: 'expense', amount: 9400, category: 'ช้อปปิ้งและไลฟ์สไตล์', accountId: 'cc3' }
+        ]
+      };
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(defaultState));
+          const parsed = JSON.parse(raw);
+          return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+        } catch (e) {
+          return JSON.parse(JSON.stringify(defaultState));
+        }
+      }
+
+      function saveState() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      function fmt(num) {
+        const val = Number(num) || 0;
+        return '฿' + val.toLocaleString('th-TH', { maximumFractionDigits: 0 });
+      }
+
+      function fmtUsd(num) {
+        const val = Number(num) || 0;
+        return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function numClass() {
+        return state.settings.privacy ? 'tabular-nums privacy-blur' : 'tabular-nums';
+      }
+
+      function computeCurrentNetWorth() {
+        const totalCash = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+        const totalInvest = state.assets.reduce((s, a) => s + (Number(a.value) || 0), 0);
+        const totalCcDebt = state.creditCards.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+        const totalLoanDebt = state.loans.reduce((s, l) => s + (Number(l.balance) || 0), 0);
+        return (totalCash + totalInvest) - (totalCcDebt + totalLoanDebt);
+      }
+
+      window.recordNetWorthSnapshot = function(notify) {
+        const now = new Date();
+        const ym = now.toISOString().slice(0, 7);
+        const thMonths = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        const label = `${thMonths[now.getMonth()]} ${String(now.getFullYear() + 543).slice(-2)}`;
+        const nw = computeCurrentNetWorth();
+
+        if (!Array.isArray(state.netWorthHistory)) state.netWorthHistory = [];
+        const existing = state.netWorthHistory.find(h => h.month === ym);
+        if (existing) {
+          existing.netWorth = nw;
+          existing.label = label;
+        } else {
+          state.netWorthHistory.push({ month: ym, label, netWorth: nw });
+          state.netWorthHistory.sort((a, b) => a.month.localeCompare(b.month));
+          if (state.netWorthHistory.length > 24) state.netWorthHistory.shift();
+        }
+        saveState();
+        if (notify) {
+          window.renderAll();
+          alert(`บันทึก Snapshot ความมั่งคั่งสุทธิเดือน ${label} (${fmt(nw)}) เรียบร้อยแล้ว`);
+        }
+      };
+
+      // ==================== LIVE MARKET PRICE ENGINE (SET + US + FX) ====================
+      async function fetchYahooQuote(symbol) {
+        const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
+        const proxies = [
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+          `https://corsproxy.io/?${encodeURIComponent(url)}`
+        ];
+        for (const pUrl of proxies) {
+          try {
+            const res = await fetch(pUrl, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            const meta = data?.chart?.result?.[0]?.meta;
+            if (meta && meta.regularMarketPrice) {
+              return Number(meta.regularMarketPrice);
+            }
+          } catch (e) {
+            // Try next proxy
+          }
+        }
+        return null;
+      }
+
+      window.updateFxRate = function() {
+        const rate = Number(document.getElementById('fxRateInput').value) || 34.50;
+        state.settings.fxRate = rate;
+        state.assets.forEach(a => {
+          if (a.market === 'US_STOCK' && a.units > 0 && a.price > 0) {
+            a.value = Math.round(a.units * a.price * rate);
+          }
+        });
+        saveState();
+        window.renderAll();
+      };
+
+      window.syncAllMarketPrices = async function() {
+        const btn = document.getElementById('syncMarketBtn');
+        const statusEl = document.getElementById('marketSyncStatus');
+        btn.disabled = true;
+        btn.textContent = '⏳ กำลังดึงราคาตลาด...';
+        statusEl.textContent = 'กำลังเชื่อมต่อข้อมูลหุ้นไทย (SET), หุ้น/ETF สหรัฐฯ (USD) และอัตราแลกเปลี่ยน USD/THB...';
+
+        const liveFx = await fetchYahooQuote('THB=X');
+        if (liveFx && liveFx > 20 && liveFx < 50) {
+          state.settings.fxRate = Number(liveFx.toFixed(2));
+          document.getElementById('fxRateInput').value = state.settings.fxRate;
+        }
+
+        let updatedCount = 0;
+        for (const asset of state.assets) {
+          if (!asset.ticker || !asset.ticker.trim()) continue;
+          let sym = asset.ticker.trim().toUpperCase();
+          if (asset.market === 'TH_STOCK' && !sym.endsWith('.BK')) {
+            sym = sym + '.BK';
+          }
+          const livePrice = await fetchYahooQuote(sym);
+          if (livePrice && livePrice > 0) {
+            asset.price = Number(livePrice.toFixed(2));
+            const multiplier = asset.market === 'US_STOCK' ? state.settings.fxRate : 1;
+            if (Number(asset.units) > 0) {
+              asset.value = Math.round(Number(asset.units) * asset.price * multiplier);
+            }
+            asset.lastSync = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+            updatedCount++;
+          }
+        }
+
+        saveState();
+        window.renderAll();
+        btn.disabled = false;
+        btn.textContent = '🔄 อัปเดตราคาตลาด Live ทั้งพอร์ต';
+        const nowStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+        statusEl.textContent = `อัปเดตสำเร็จ ${updatedCount} รายการ ล่าสุดเมื่อเวลา ${nowStr} น. (USD/THB = ${state.settings.fxRate})`;
+      };
+
+      window.manualUpdatePrice = function(id) {
+        const asset = state.assets.find(a => a.id === id);
+        if (!asset) return;
+        const unitLabel = asset.market === 'US_STOCK' ? 'USD' : 'บาท';
+        const newPrice = Number(prompt(`ระบุราคาตลาด/NAV ล่าสุดของ ${asset.name} (${unitLabel}):`, asset.price || 0));
+        if (!newPrice || newPrice <= 0) return;
+        asset.price = newPrice;
+        const mult = asset.market === 'US_STOCK' ? (state.settings.fxRate || 34.5) : 1;
+        if (Number(asset.units) > 0) {
+          asset.value = Math.round(Number(asset.units) * newPrice * mult);
+        } else {
+          const newVal = Number(prompt(`ระบุมูลค่าพอร์ตรวมปัจจุบันของ ${asset.name} (บาท):`, asset.value));
+          if (newVal > 0) asset.value = newVal;
+        }
+        asset.lastSync = 'อัปเดตเอง';
+        saveState();
+        window.renderAll();
+      };
+
+      // ==================== SECURITY & NAVIGATION ====================
+      window.verifyPin = function() {
+        const input = document.getElementById('pinInput').value;
+        if (input === (state.settings.pin || '1234')) {
+          document.getElementById('pinOverlay').classList.add('hidden');
+          document.getElementById('pinInput').value = '';
+          document.getElementById('pinError').textContent = '';
+        } else {
+          document.getElementById('pinError').textContent = 'รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่';
+        }
+      };
+
+      window.lockScreen = function() {
+        document.getElementById('pinOverlay').classList.remove('hidden');
+        document.getElementById('pinInput').focus();
+      };
+
+      window.togglePrivacy = function() {
+        state.settings.privacy = !state.settings.privacy;
+        saveState();
+        document.getElementById('privacyLabel').textContent = state.settings.privacy ? 'แสดงตัวเลข' : 'ซ่อนตัวเลข';
+        window.renderAll();
+      };
+
+      window.toggleAutoLock = function() {
+        state.settings.autoLock = document.getElementById('pinAutoLock').checked;
+        saveState();
+      };
+
+      window.updatePin = function() {
+        const np = document.getElementById('newPinInput').value.trim();
+        if (!/^\d{4}$/.test(np)) {
+          alert('กรุณากรอกรหัส PIN เป็นตัวเลข 4 หลัก');
+          return;
+        }
+        state.settings.pin = np;
+        saveState();
+        document.getElementById('newPinInput').value = '';
+        alert('เปลี่ยนรหัส PIN เรียบร้อยแล้ว');
+      };
+
+      window.switchTab = function(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+        const targetTab = document.getElementById('tab-' + tabName);
+        if (targetTab) targetTab.classList.remove('hidden');
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tabName);
+        });
+        window.renderAll();
+      };
+
+      window.openModal = function(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      };
+
+      window.closeModal = function(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      };
+
+      // ==================== FILTERED TRANSACTIONS ====================
+      function getFilteredTransactions() {
+        const yr = document.getElementById('filterYear').value;
+        const mo = document.getElementById('filterMonth').value;
+        return state.transactions.filter(t => {
+          if (!t.date) return true;
+          const [y, m] = t.date.split('-');
+          if (yr !== 'ALL' && y !== yr) return false;
+          if (mo !== 'ALL' && m !== mo) return false;
+          return true;
+        }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      }
+
+      // ==================== TAX ENGINE ====================
+      function calculateTax() {
+        const yr = document.getElementById('filterYear').value === 'ALL' ? '2026' : document.getElementById('filterYear').value;
+        const yearTxs = state.transactions.filter(t => (t.date || '').startsWith(yr));
+
+        let income40_12 = 0;
+        let income40_8 = 0;
+        yearTxs.forEach(t => {
+          if (t.type === 'income') {
+            if ((t.category || '').includes('40(8)')) income40_8 += Number(t.amount) || 0;
+            else income40_12 += Number(t.amount) || 0;
+          }
+        });
+
+        const totalRecordedIncome = income40_12 + income40_8;
+        const expense40_12 = Math.min(100000, income40_12 * 0.5);
+        const expense40_8 = income40_8 * 0.6;
+        const totalExpenseDeduction = expense40_12 + expense40_8;
+
+        const personalAllowance = 60000;
+        const familyAllowance = Number(state.taxSettings.family) || 0;
+        const ssoAllowance = Math.min(9000, Number(state.taxSettings.sso) || 0);
+
+        let lifeIns = 0, healthIns = 0, annuityIns = 0;
+        state.insurances.forEach(ins => {
+          if (!ins.paidThisYear) return;
+          const p = Number(ins.premium) || 0;
+          if (ins.type === 'life') lifeIns += p;
+          if (ins.type === 'health') healthIns += p;
+          if (ins.type === 'annuity') annuityIns += p;
+        });
+        const healthAllowed = Math.min(25000, healthIns);
+        const lifeAndHealthAllowed = Math.min(100000, lifeIns + healthAllowed);
+
+        let rmfBuy = 0, esgBuy = 0;
+        state.assets.forEach(a => {
+          const buy = Number(a.ytdBuy) || 0;
+          if (a.taxTag === 'RMF') rmfBuy += buy;
+          if (a.taxTag === 'THAIESG') esgBuy += buy;
+        });
+
+        const simRmf = Number(document.getElementById('simRmfSlider')?.value || 0);
+        const simEsg = Number(document.getElementById('simEsgSlider')?.value || 0);
+
+        const pvd = Number(state.taxSettings.pvd) || 0;
+        const max30Pct = totalRecordedIncome * 0.30;
+        const annuityAllowed = Math.min(200000, totalRecordedIncome * 0.15, annuityIns);
+        const rmfAllowed = Math.min(max30Pct, rmfBuy + simRmf);
+        const retirementPool = Math.min(500000, pvd + annuityAllowed + rmfAllowed);
+        const esgAllowed = Math.min(300000, max30Pct, esgBuy + simEsg);
+
+        let mortgageInt = 0;
+        state.loans.forEach(l => {
+          if (l.type === 'mortgage') mortgageInt += Number(l.ytdInterest) || 0;
+        });
+        const mortgageAllowed = Math.min(100000, mortgageInt);
+
+        const totalAllowances = personalAllowance + familyAllowance + ssoAllowance + lifeAndHealthAllowed + retirementPool + esgAllowed + mortgageAllowed;
+        const netTaxableIncome = Math.max(0, totalRecordedIncome - totalExpenseDeduction - totalAllowances);
+
+        function computeProgressiveTax(net) {
+          const brackets = [
+            [150000, 0], [300000, 0.05], [500000, 0.10], [750000, 0.15],
+            [1000000, 0.20], [2000000, 0.25], [5000000, 0.30], [Infinity, 0.35]
+          ];
+          let tax = 0, prev = 0;
+          for (const [limit, rate] of brackets) {
+            if (net > prev) {
+              tax += (Math.min(net, limit) - prev) * rate;
+              prev = limit;
+            } else break;
+          }
+          return Math.round(tax);
+        }
+
+        const baseRetirementPool = Math.min(500000, pvd + annuityAllowed + Math.min(max30Pct, rmfBuy));
+        const baseEsgAllowed = Math.min(300000, max30Pct, esgBuy);
+        const baseAllowances = personalAllowance + familyAllowance + ssoAllowance + lifeAndHealthAllowed + baseRetirementPool + baseEsgAllowed + mortgageAllowed;
+        const baseNetTaxable = Math.max(0, totalRecordedIncome - totalExpenseDeduction - baseAllowances);
+        const baseTax = computeProgressiveTax(baseNetTaxable);
+
+        const simulatedTax = computeProgressiveTax(netTaxableIncome);
+        const wht = Number(state.taxSettings.wht) || 0;
+
+        return {
+          yr, totalRecordedIncome, totalExpenseDeduction,
+          personalAllowance, familyAllowance, ssoAllowance,
+          lifeAndHealthAllowed, retirementPool, esgAllowed, mortgageAllowed,
+          totalAllowances, baseNetTaxable, baseTax, simulatedTax,
+          taxSavedBySim: Math.max(0, baseTax - simulatedTax),
+          wht, netPayableOrRefund: baseTax - wht,
+          simNetPayableOrRefund: simulatedTax - wht
+        };
+      }
+
+      // ==================== RENDER DASHBOARD ====================
+      function renderDashboard() {
+        const totalCash = state.accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+        const totalInvest = state.assets.reduce((s, a) => s + (Number(a.value) || 0), 0);
+        const totalAssets = totalCash + totalInvest;
+
+        const totalCcDebt = state.creditCards.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+        const totalLoanDebt = state.loans.reduce((s, l) => s + (Number(l.balance) || 0), 0);
+        const totalDebts = totalCcDebt + totalLoanDebt;
+        const netWorth = totalAssets - totalDebts;
+
+        window.recordNetWorthSnapshot(false);
+
+        document.getElementById('kpiNetWorth').textContent = fmt(netWorth);
+        document.getElementById('kpiNetWorth').className = 'text-2xl font-bold mt-1 text-amber-400 ' + numClass();
+        document.getElementById('kpiAssetsDebts').textContent = `สินทรัพย์ ${fmt(totalAssets)} | หนี้สิน ${fmt(totalDebts)}`;
+        document.getElementById('kpiAssetsDebts').className = 'text-[11px] text-slate-300 mt-2 ' + numClass();
+
+        const filteredTxs = getFilteredTransactions();
+        const periodInc = filteredTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const periodExp = filteredTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const netCf = periodInc - periodExp;
+
+        const kpiCfEl = document.getElementById('kpiNetCashflow');
+        kpiCfEl.textContent = (netCf >= 0 ? '+' : '') + fmt(netCf);
+        kpiCfEl.className = `text-2xl font-bold mt-1 ${netCf >= 0 ? 'text-emerald-600' : 'text-rose-600'} ` + numClass();
+        document.getElementById('kpiIncExp').textContent = `รับ ${fmt(periodInc)} | จ่าย ${fmt(periodExp)}`;
+        document.getElementById('kpiIncExp').className = 'text-[11px] text-slate-500 mt-2 ' + numClass();
+
+        const monthlyExpEst = Math.max(25000, state.recurring.filter(r => r.type === 'expense').reduce((s, r) => s + Number(r.amount), 0) + 15000);
+        const emergencyMonths = totalCash / monthlyExpEst;
+        const monthlyDebtPay = state.loans.reduce((s, l) => s + Number(l.minPay), 0) + totalCcDebt * 0.1;
+        const monthlyIncEst = Math.max(1, state.recurring.filter(r => r.type === 'income').reduce((s, r) => s + Number(r.amount), 0));
+        const dsr = (monthlyDebtPay / monthlyIncEst) * 100;
+
+        let score = 40;
+        score += Math.min(25, (emergencyMonths / 6) * 25);
+        score += dsr <= 35 ? 20 : Math.max(0, 20 - (dsr - 35));
+        score += totalInvest > 0 ? 15 : 0;
+        score = Math.round(Math.min(100, Math.max(0, score)));
+
+        document.getElementById('kpiHealthScore').textContent = score;
+        const badge = document.getElementById('kpiHealthBadge');
+        if (score >= 80) { badge.textContent = 'แข็งแกร่งมาก'; badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800'; }
+        else if (score >= 60) { badge.textContent = 'ปานกลาง'; badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800'; }
+        else { badge.textContent = 'ต้องปรับปรุง'; badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-800'; }
+        document.getElementById('kpiHealthSub').textContent = `เงินสำรอง ${emergencyMonths.toFixed(1)} เดือน | ภาระหนี้ DSR ${dsr.toFixed(0)}%`;
+
+        const tax = calculateTax();
+        const kpiTaxEl = document.getElementById('kpiTaxStatus');
+        if (tax.netPayableOrRefund <= 0) {
+          kpiTaxEl.textContent = 'ได้คืน ' + fmt(Math.abs(tax.netPayableOrRefund));
+          kpiTaxEl.className = 'text-2xl font-bold mt-1 text-emerald-600 ' + numClass();
+        } else {
+          kpiTaxEl.textContent = 'จ่ายเพิ่ม ' + fmt(tax.netPayableOrRefund);
+          kpiTaxEl.className = 'text-2xl font-bold mt-1 text-rose-600 ' + numClass();
+        }
+        document.getElementById('kpiTaxSub').textContent = `ภาษีคำนวณ ${fmt(tax.baseTax)} | WHT ${fmt(tax.wht)}`;
+        document.getElementById('kpiTaxSub').className = 'text-[11px] text-slate-500 mt-2 ' + numClass();
+
+        const nbaList = [];
+        if (totalCcDebt > totalCash) {
+          nbaList.push({ tone: 'rose', title: '⚠️ แจ้งเตือนสภาพคล่องบัตรเครดิต', desc: `ยอดรูดบัตรเครดิตรวม (${fmt(totalCcDebt)}) สูงกว่าเงินสดในบัญชี (${fmt(totalCash)}) ควรชะลอการใช้บัตรทันที` });
+        }
+        if (emergencyMonths < 6) {
+          nbaList.push({ tone: 'amber', title: '🛡️ เติมเงินสำรองฉุกเฉินให้ครบ 6 เดือน', desc: `ปัจจุบันมีเงินสำรอง ${emergencyMonths.toFixed(1)} เดือน ควรสะสมเพิ่มอีก ${fmt(Math.max(0, monthlyExpEst * 6 - totalCash))}` });
+        }
+        const highRateLoan = state.loans.find(l => Number(l.rate) >= 10 && Number(l.balance) > 0);
+        if (highRateLoan) {
+          nbaList.push({ tone: 'indigo', title: `🔥 เร่งปิดหนี้ดอกเบี้ยสูง: ${highRateLoan.name}`, desc: `อัตราดอกเบี้ย ${highRateLoan.rate}% ต่อปี ควรนำกระแสเงินสดส่วนเกินมาโปะปิดก่อนลงทุนเพิ่ม` });
+        }
+        if (tax.netPayableOrRefund > 0) {
+          nbaList.push({ tone: 'emerald', title: '🧾 โอกาสประหยัดภาษีปลายปี', desc: `คุณมีภาษีต้องชำระเพิ่ม ${fmt(tax.netPayableOrRefund)} สามารถใช้ Tax Simulator ในแท็บ 5 เพื่อคำนวณซื้อ RMF/ThaiESG` });
+        }
+        if (nbaList.length === 0) {
+          nbaList.push({ tone: 'emerald', title: '✅ สุขภาพการเงินอยู่ในเกณฑ์ยอดเยี่ยม', desc: 'สภาพคล่องเพียงพอ ภาระหนี้ต่ำ และวางแผนภาษีได้อย่างมีประสิทธิภาพ' });
+        }
+
+        const toneMap = {
+          rose: 'bg-rose-50 border-rose-200 text-rose-900',
+          amber: 'bg-amber-50 border-amber-200 text-amber-900',
+          indigo: 'bg-indigo-50 border-indigo-200 text-indigo-900',
+          emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900'
+        };
+        document.getElementById('nbaContainer').innerHTML = nbaList.map(item => `
+          <div class="p-3.5 rounded-xl border ${toneMap[item.tone]}">
+            <p class="font-bold text-xs">${item.title}</p>
+            <p class="text-xs mt-1 opacity-90">${item.desc}</p>
+          </div>
+        `).join('');
+
+        renderCharts(totalCash);
+      }
+
+      function renderCharts(totalCash) {
+        if (typeof Chart === 'undefined') return;
+        const yr = document.getElementById('filterYear').value === 'ALL' ? '2026' : document.getElementById('filterYear').value;
+        const labels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+        const incData = new Array(12).fill(0);
+        const expData = new Array(12).fill(0);
+
+        state.transactions.forEach(t => {
+          if (!t.date || !t.date.startsWith(yr)) return;
+          const mIdx = parseInt(t.date.split('-')[1], 10) - 1;
+          if (mIdx >= 0 && mIdx < 12) {
+            if (t.type === 'income') incData[mIdx] += Number(t.amount) || 0;
+            if (t.type === 'expense') expData[mIdx] += Number(t.amount) || 0;
+          }
+        });
+
+        const ctx1 = document.getElementById('cashflowChart').getContext('2d');
+        if (cashflowChartInstance) cashflowChartInstance.destroy();
+        cashflowChartInstance = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              { label: 'รายรับ', data: incData, backgroundColor: '#10b981', borderRadius: 4 },
+              { label: 'รายจ่าย', data: expData, backgroundColor: '#f43f5e', borderRadius: 4 }
+            ]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        });
+
+        let thEq = 0, glEq = 0, bd = 0, al = 0;
+        state.assets.forEach(a => {
+          const v = Number(a.value) || 0;
+          if (a.assetClass === 'thai_equity') thEq += v;
+          else if (a.assetClass === 'global_equity' || a.assetClass === 'equity') glEq += v;
+          else if (a.assetClass === 'bond') bd += v;
+          else al += v;
+        });
+
+        const ctx2 = document.getElementById('assetChart').getContext('2d');
+        if (assetChartInstance) assetChartInstance.destroy();
+        assetChartInstance = new Chart(ctx2, {
+          type: 'doughnut',
+          data: {
+            labels: ['เงินสด/เงินฝาก', 'หุ้นไทย (SET)', 'หุ้นต่างประเทศ/โลก', 'ตราสารหนี้', 'ทองคำ/ทางเลือก'],
+            datasets: [{
+              data: [totalCash, thEq, glEq, bd, al],
+              backgroundColor: ['#0f172a', '#2563eb', '#6366f1', '#10b981', '#f59e0b'],
+              borderWidth: 0
+            }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, cutout: '68%', plugins: { legend: { display: false } } }
+        });
+
+        const sumAll = Math.max(1, totalCash + thEq + glEq + bd + al);
+        document.getElementById('assetLegend').innerHTML = `
+          <div class="flex justify-between"><span>▪ เงินสด/เงินฝาก</span><span class="font-semibold">${((totalCash/sumAll)*100).toFixed(1)}%</span></div>
+          <div class="flex justify-between"><span>▪ หุ้นไทย (SET)</span><span class="font-semibold text-blue-700">${((thEq/sumAll)*100).toFixed(1)}%</span></div>
+          <div class="flex justify-between"><span>▪ หุ้นต่างประเทศ/โลก</span><span class="font-semibold text-indigo-700">${((glEq/sumAll)*100).toFixed(1)}%</span></div>
+          <div class="flex justify-between"><span>▪ ตราสารหนี้</span><span class="font-semibold">${((bd/sumAll)*100).toFixed(1)}%</span></div>
+          <div class="flex justify-between"><span>▪ ทองคำ/ทางเลือก</span><span class="font-semibold">${((al/sumAll)*100).toFixed(1)}%</span></div>
+        `;
+
+        const hist = state.netWorthHistory || [];
+        const ctx3 = document.getElementById('netWorthChart').getContext('2d');
+        if (netWorthChartInstance) netWorthChartInstance.destroy();
+        netWorthChartInstance = new Chart(ctx3, {
+          type: 'line',
+          data: {
+            labels: hist.map(h => h.label),
+            datasets: [{
+              label: 'ความมั่งคั่งสุทธิ (Net Worth)',
+              data: hist.map(h => h.netWorth),
+              borderColor: '#0f172a',
+              backgroundColor: 'rgba(245, 158, 11, 0.18)',
+              borderWidth: 2.5,
+              pointBackgroundColor: '#f59e0b',
+              pointRadius: 4,
+              fill: true,
+              tension: 0.3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: false } }
+          }
+        });
+      }
+
+      // ==================== RENDER CASHFLOW & ACCOUNTS ====================
+      function renderCashflowTab() {
+        document.getElementById('accountsGrid').innerHTML = state.accounts.map(a => `
+          <div class="p-4 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600">${a.type}</span>
+              <h3 class="font-bold text-slate-900 text-sm mt-2">${a.name}</h3>
+            </div>
+            <div class="mt-4 flex items-baseline justify-between">
+              <p class="text-lg font-bold text-slate-900 ${numClass()}">${fmt(a.balance)}</p>
+              <div class="flex items-center gap-2">
+                <button onclick="window.editAccount('${a.id}')" class="text-[11px] text-indigo-600 hover:underline font-medium">แก้ไข</button>
+                <button onclick="window.deleteAccount('${a.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('recurringGrid').innerHTML = state.recurring.map(r => `
+          <div class="p-3.5 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <p class="font-bold text-xs text-slate-900">${r.title}</p>
+              <p class="text-[11px] text-slate-500">${r.category} • <span class="font-semibold ${r.type==='income'?'text-emerald-600':'text-rose-600'} ${numClass()}">${fmt(r.amount)}</span></p>
+            </div>
+            <button onclick="window.executeRecurring('${r.id}')" class="px-2.5 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-[11px] font-semibold whitespace-nowrap">
+              บันทึกรอบนี้
+            </button>
+          </div>
+        `).join('');
+
+        window.renderTransactions();
+      }
+
+      window.renderTransactions = function() {
+        const typeFilter = document.getElementById('txTypeFilter').value;
+        const list = getFilteredTransactions().filter(t => typeFilter === 'ALL' || t.type === typeFilter);
+
+        const getSourceName = (id) => {
+          const acc = state.accounts.find(a => a.id === id);
+          if (acc) return acc.name;
+          const cc = state.creditCards.find(c => c.id === id);
+          if (cc) return '💳 ' + cc.name;
+          return '-';
+        };
+
+        document.getElementById('txTableBody').innerHTML = list.map(t => {
+          const isInc = t.type === 'income';
+          const isTrf = t.type === 'transfer';
+          const color = isInc ? 'text-emerald-600' : (isTrf ? 'text-indigo-600' : 'text-rose-600');
+          const prefix = isInc ? '+' : (isTrf ? '⇄ ' : '-');
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 text-slate-500 whitespace-nowrap">${t.date}</td>
+              <td class="py-2.5 px-3 font-medium text-slate-900">${t.title}</td>
+              <td class="py-2.5 px-3"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">${t.category || '-'}</span></td>
+              <td class="py-2.5 px-3 text-slate-600">${getSourceName(t.accountId)}${t.destAccountId ? ' → ' + getSourceName(t.destAccountId) : ''}</td>
+              <td class="py-2.5 px-3 text-right font-bold ${color} ${numClass()}">${prefix}${fmt(t.amount)}</td>
+              <td class="py-2.5 px-3 text-center whitespace-nowrap">
+                <button onclick="window.editTransaction('${t.id}')" class="text-indigo-600 hover:underline text-[11px] font-semibold mr-2">แก้ไข</button>
+                <button onclick="window.deleteTransaction('${t.id}')" class="text-rose-500 hover:underline text-[11px]">ลบ</button>
+              </td>
+            </tr>
+          `;
+        }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">ไม่มีรายการในช่วงเวลาที่เลือก</td></tr>';
+      };
+
+      // ==================== RENDER DEBTS & SHARED POOLS ====================
+      function renderDebtsTab() {
+        document.getElementById('creditPoolsGrid').innerHTML = state.creditPools.map(pool => {
+          const cardsInPool = state.creditCards.filter(c => c.poolId === pool.id);
+          const used = cardsInPool.reduce((s, c) => s + (Number(c.balance) || 0), 0);
+          const avail = Math.max(0, Number(pool.limit) - used);
+          const pct = Math.min(100, (used / Math.max(1, Number(pool.limit))) * 100);
+          return `
+            <div class="p-4 rounded-xl border-2 border-amber-200 bg-amber-50/40">
+              <div class="flex justify-between items-start">
+                <div>
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-200 text-amber-900">SHARED LIMIT POOL</span>
+                  <h3 class="font-bold text-slate-900 text-sm mt-1">${pool.name}</h3>
+                  <p class="text-[11px] text-slate-500 mt-0.5">บัตรในกลุ่ม (${cardsInPool.length} ใบ): ${cardsInPool.map(c => c.name).join(', ') || 'ยังไม่มีบัตร'}</p>
+                </div>
+                <button onclick="window.deletePool('${pool.id}')" class="text-[11px] text-rose-500 hover:underline">ลบกลุ่ม</button>
+              </div>
+              <div class="mt-3">
+                <div class="flex justify-between text-xs mb-1">
+                  <span>ใช้ไปรวม: <strong class="${numClass()}">${fmt(used)}</strong></span>
+                  <span>วงเงินร่วมคงเหลือ: <strong class="text-emerald-700 ${numClass()}">${fmt(avail)}</strong> / ${fmt(pool.limit)}</span>
+                </div>
+                <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                  <div class="h-full bg-amber-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') || '<p class="text-xs text-slate-400">ยังไม่มีกลุ่มวงเงินร่วม</p>';
+
+        document.getElementById('creditCardsGrid').innerHTML = state.creditCards.map(cc => {
+          const pool = state.creditPools.find(p => p.id === cc.poolId);
+          let limitText = '';
+          if (pool) {
+            const usedPool = state.creditCards.filter(c => c.poolId === pool.id).reduce((s, c) => s + (Number(c.balance) || 0), 0);
+            const availPool = Math.max(0, Number(pool.limit) - usedPool);
+            limitText = `แชร์วงเงิน (${pool.name}) • คงเหลือรวม ${fmt(availPool)}`;
+          } else {
+            const avail = Math.max(0, Number(cc.limit) - Number(cc.balance));
+            limitText = `วงเงินเดี่ยว ${fmt(cc.limit)} • คงเหลือ ${fmt(avail)}`;
+          }
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-start">
+                  <h3 class="font-bold text-slate-900 text-sm">💳 ${cc.name}</h3>
+                  <button onclick="window.deleteCreditCard('${cc.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1">${limitText}</p>
+                <p class="text-[11px] text-slate-400">ตัดรอบวันที่ ${cc.statementDay} • ชำระวันที่ ${cc.dueDay}</p>
+              </div>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                  <span class="text-[10px] text-slate-400 block">ยอดค้างชำระใบนี้</span>
+                  <span class="text-base font-bold text-rose-600 ${numClass()}">${fmt(cc.balance)}</span>
+                </div>
+                <button onclick="window.payCreditCard('${cc.id}')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">
+                  ชำระบิลบัตร
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('loansGrid').innerHTML = state.loans.map(l => `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white">
+            <div class="flex justify-between items-start">
+              <div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">ดอกเบี้ย ${l.rate}% / ปี</span>
+                <h3 class="font-bold text-slate-900 text-sm mt-1">${l.name}</h3>
+              </div>
+              <button onclick="window.deleteLoan('${l.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+            </div>
+            <div class="mt-3 flex justify-between items-end">
+              <div>
+                <span class="text-[11px] text-slate-500 block">เงินต้นคงเหลือ: <strong class="text-slate-900 ${numClass()}">${fmt(l.balance)}</strong></span>
+                <span class="text-[11px] text-slate-500 block">ค่างวด: ${fmt(l.minPay)}/ด. ${l.type==='mortgage' ? `| ดอกเบี้ยสะสมปีนี้: <strong class="text-indigo-600">${fmt(l.ytdInterest)}</strong>` : ''}</span>
+              </div>
+              <button onclick="window.payLoan('${l.id}')" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold">
+                จ่ายค่างวด
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        window.renderDebtPlanner();
+      }
+
+      window.renderDebtPlanner = function() {
+        const extra = Number(document.getElementById('extraPayInput').value) || 0;
+        const activeDebts = [
+          ...state.creditCards.filter(c => c.balance > 0).map(c => ({ name: c.name, balance: Number(c.balance), rate: 16, minPay: Math.max(1000, Number(c.balance) * 0.05) })),
+          ...state.loans.filter(l => l.balance > 0).map(l => ({ name: l.name, balance: Number(l.balance), rate: Number(l.rate), minPay: Number(l.minPay) }))
+        ];
+
+        function simulatePayoff(debts, sortBy) {
+          let list = JSON.parse(JSON.stringify(debts));
+          if (sortBy === 'avalanche') list.sort((a, b) => b.rate - a.rate);
+          else list.sort((a, b) => a.balance - b.balance);
+
+          let months = 0, totalInterest = 0;
+          while (list.some(d => d.balance > 0.5) && months < 360) {
+            months++;
+            let extraPool = extra;
+            for (const d of list) {
+              if (d.balance <= 0) continue;
+              const interest = d.balance * (d.rate / 100 / 12);
+              totalInterest += interest;
+              d.balance += interest;
+              const pay = Math.min(d.balance, d.minPay);
+              d.balance -= pay;
+            }
+            for (const d of list) {
+              if (d.balance > 0 && extraPool > 0) {
+                const addPay = Math.min(d.balance, extraPool);
+                d.balance -= addPay;
+                extraPool -= addPay;
+              }
+            }
+          }
+          return { months, totalInterest: Math.round(totalInterest), firstTarget: list[0]?.name || '-' };
+        }
+
+        if (activeDebts.length === 0) {
+          document.getElementById('debtStrategyResult').innerHTML = '<p class="text-xs text-emerald-600 font-semibold">🎉 คุณไม่มีหนี้สินคงค้างในระบบ</p>';
+          return;
+        }
+
+        const av = simulatePayoff(activeDebts, 'avalanche');
+        const sb = simulatePayoff(activeDebts, 'snowball');
+
+        document.getElementById('debtStrategyResult').innerHTML = `
+          <div class="p-3.5 rounded-xl bg-white border border-indigo-200">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800">แนะนำ: AVALANCHE (ดอกเบี้ยสูงก่อน)</span>
+            <p class="text-xs text-slate-600 mt-2">เป้าหมายโปะแรก: <strong>${av.firstTarget}</strong></p>
+            <p class="text-xs text-slate-600">ระยะเวลาปลดหนี้ทั้งหมด: <strong>${av.months} เดือน (${(av.months/12).toFixed(1)} ปี)</strong></p>
+            <p class="text-xs text-slate-600">ดอกเบี้ยรวมทั้งหมด: <strong class="text-rose-600 ${numClass()}">${fmt(av.totalInterest)}</strong></p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-white border border-slate-200">
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-700">SNOWBALL (ยอดหนี้น้อยก่อน)</span>
+            <p class="text-xs text-slate-600 mt-2">เป้าหมายโปะแรก: <strong>${sb.firstTarget}</strong></p>
+            <p class="text-xs text-slate-600">ระยะเวลาปลดหนี้ทั้งหมด: <strong>${sb.months} เดือน (${(sb.months/12).toFixed(1)} ปี)</strong></p>
+            <p class="text-xs text-slate-600">ดอกเบี้ยรวมทั้งหมด: <strong class="text-slate-800 ${numClass()}">${fmt(sb.totalInterest)}</strong></p>
+          </div>
+        `;
+      };
+
+      // ==================== RENDER PORTFOLIO & LIVE ADVISOR ====================
+      function renderPortfolioTab() {
+        const fx = state.settings.fxRate || 34.50;
+        document.getElementById('fxRateInput').value = fx;
+
+        const marketBadges = {
+          US_STOCK: { label: '🇺🇸 หุ้น/ETF สหรัฐฯ (USD)', cls: 'bg-indigo-100 text-indigo-800' },
+          TH_STOCK: { label: '🇹🇭 หุ้นไทย SET', cls: 'bg-blue-100 text-blue-800' },
+          FUND: { label: '📊 กองทุนรวมไทย', cls: 'bg-slate-100 text-slate-700' },
+          GOLD: { label: '🪙 ทองคำ/ทางเลือก', cls: 'bg-amber-100 text-amber-800' }
+        };
+
+        document.getElementById('assetsGrid').innerHTML = state.assets.map(a => {
+          const isUs = a.market === 'US_STOCK';
+          const gainThb = Number(a.value) - Number(a.cost);
+          const gainThbPct = Number(a.cost) > 0 ? (gainThb / Number(a.cost)) * 100 : 0;
+          const mInfo = marketBadges[a.market] || marketBadges.FUND;
+          const unitPriceStr = a.price ? `${Number(a.units || 0).toLocaleString()} หน่วย @ ${isUs ? '$' : '฿'}${Number(a.price).toLocaleString()}` : '';
+
+          let usdDisplayHtml = '';
+          if (isUs) {
+            const valUsd = (Number(a.units) || 0) * (Number(a.price) || 0);
+            const costUsd = Number(a.costUsd) || (Number(a.cost) / fx);
+            const gainUsd = valUsd - costUsd;
+            const gainUsdPct = costUsd > 0 ? (gainUsd / costUsd) * 100 : 0;
+            usdDisplayHtml = `
+              <div class="mt-2 p-2 rounded-lg bg-indigo-50/70 border border-indigo-100">
+                <div class="flex justify-between items-baseline">
+                  <span class="text-sm font-bold text-indigo-950 ${numClass()}">${fmtUsd(valUsd)}</span>
+                  <span class="text-[11px] font-semibold ${gainUsd >= 0 ? 'text-emerald-700' : 'text-rose-600'} ${numClass()}">
+                    ${gainUsd >= 0 ? '+' : ''}${fmtUsd(gainUsd)} (${gainUsdPct.toFixed(1)}%)
+                  </span>
+                </div>
+                <p class="text-[10px] text-indigo-600 mt-0.5 ${numClass()}">เทียบเท่าเงินบาท: <strong>${fmt(a.value)}</strong> (ต้นทุน ${fmtUsd(costUsd)})</p>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
+              <div>
+                <div class="flex justify-between items-start gap-1">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded ${mInfo.cls}">${mInfo.label}</span>
+                    ${a.ticker ? `<span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-900 text-amber-400">${a.ticker}</span>` : ''}
+                    ${a.taxTag !== 'NONE' ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">${a.taxTag}</span>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 whitespace-nowrap">
+                    <button onclick="window.editAsset('${a.id}')" class="text-[11px] text-indigo-600 hover:underline font-semibold">แก้ไข</button>
+                    <button onclick="window.deleteAsset('${a.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+                  </div>
+                </div>
+                <h3 class="font-bold text-slate-900 text-sm mt-2">${a.name}</h3>
+                ${unitPriceStr ? `<p class="text-[11px] text-slate-500 mt-0.5">${unitPriceStr} ${a.lastSync ? `• <span class="text-emerald-600">${a.lastSync}</span>` : ''}</p>` : ''}
+                ${isUs ? usdDisplayHtml : `
+                  <p class="text-lg font-bold text-slate-900 mt-1.5 ${numClass()}">${fmt(a.value)}</p>
+                  <p class="text-[11px] ${gainThb >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold ${numClass()}">
+                    กำไร/ขาดทุน: ${gainThb >= 0 ? '+' : ''}${fmt(gainThb)} (${gainThbPct.toFixed(1)}%)
+                  </p>
+                `}
+                ${isUs ? `
+                  <p class="text-[11px] ${gainThb >= 0 ? 'text-emerald-600' : 'text-rose-600'} font-semibold mt-1.5 ${numClass()}">
+                    กำไรสุทธิเงินบาท (รวมค่าเงิน): ${gainThb >= 0 ? '+' : ''}${fmt(gainThb)} (${gainThbPct.toFixed(1)}%)
+                  </p>
+                ` : ''}
+                ${a.taxTag !== 'NONE' ? `<p class="text-[11px] text-indigo-600 mt-1">ซื้อลดหย่อนปีนี้: ${fmt(a.ytdBuy)}</p>` : ''}
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 mt-4 pt-3 border-t border-slate-100">
+                <button onclick="window.dcaAsset('${a.id}')" class="py-1.5 bg-slate-900 hover:bg-slate-700 text-white rounded-lg text-[11px] font-semibold">+ DCA</button>
+                <button onclick="window.dividendAsset('${a.id}')" class="py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-semibold">ปันผล</button>
+                <button onclick="window.manualUpdatePrice('${a.id}')" class="py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-semibold">อัปเดตราคา</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        window.renderRebalance();
+        window.renderDcaPlanner();
+      }
+
+      window.renderRebalance = function() {
+        const profile = document.getElementById('riskProfileSelect').value;
+        const targets = {
+          conservative: { cash: 0.35, bond: 0.35, thEq: 0.15, glEq: 0.15, alt: 0.00 },
+          balanced: { cash: 0.15, bond: 0.25, thEq: 0.20, glEq: 0.30, alt: 0.10 },
+          growth: { cash: 0.10, bond: 0.15, thEq: 0.20, glEq: 0.45, alt: 0.10 }
+        }[profile];
+
+        const cash = state.accounts.reduce((s, a) => s + Number(a.balance), 0);
+        let bond = 0, thEq = 0, glEq = 0, alt = 0;
+        state.assets.forEach(a => {
+          const v = Number(a.value) || 0;
+          if (a.assetClass === 'bond') bond += v;
+          else if (a.assetClass === 'thai_equity') thEq += v;
+          else if (a.assetClass === 'global_equity' || a.assetClass === 'equity') glEq += v;
+          else alt += v;
+        });
+        const total = Math.max(1, cash + bond + thEq + glEq + alt);
+
+        const rows = [
+          { label: 'เงินสดและเงินฝาก', cur: cash, tgt: targets.cash },
+          { label: 'ตราสารหนี้ / กองทุน ThaiESG', cur: bond, tgt: targets.bond },
+          { label: '🇹🇭 หุ้นไทย (SET / หุ้นปันผล)', cur: thEq, tgt: targets.thEq },
+          { label: '🇺🇸 หุ้นต่างประเทศ / ETF สหรัฐฯ', cur: glEq, tgt: targets.glEq },
+          { label: '🪙 ทองคำ / สินทรัพย์ทางเลือก', cur: alt, tgt: targets.alt }
+        ];
+
+        let maxUnder = { label: '', diff: 0 };
+        rows.forEach(r => {
+          const diff = (r.tgt * total) - r.cur;
+          if (diff > maxUnder.diff) maxUnder = { label: r.label, diff };
+        });
+
+        document.getElementById('rebalanceTableContainer').innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-slate-500">
+                  <th class="py-2 px-3">หมวดสินทรัพย์</th>
+                  <th class="py-2 px-3 text-right">สัดส่วนจริง</th>
+                  <th class="py-2 px-3 text-right">เป้าหมาย</th>
+                  <th class="py-2 px-3 text-right">คำแนะนำปรับสมดุล (บาท)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${rows.map(r => {
+                  const curPct = (r.cur / total) * 100;
+                  const tgtPct = r.tgt * 100;
+                  const diff = (r.tgt * total) - r.cur;
+                  return `
+                    <tr>
+                      <td class="py-2.5 px-3 font-semibold">${r.label}</td>
+                      <td class="py-2.5 px-3 text-right">${curPct.toFixed(1)}% (${fmt(r.cur)})</td>
+                      <td class="py-2.5 px-3 text-right">${tgtPct.toFixed(0)}%</td>
+                      <td class="py-2.5 px-3 text-right font-bold ${diff >= 0 ? 'text-emerald-600' : 'text-amber-600'} ${numClass()}">
+                        ${diff >= 0 ? 'ทยอยซื้อเพิ่ม +' + fmt(diff) : 'เกินเป้า ' + fmt(diff)}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+
+        const adviceEl = document.getElementById('investAdviceBox');
+        if (maxUnder.diff > 1000) {
+          adviceEl.innerHTML = `💡 <strong>คำแนะนำการจัดพอร์ตงวดถัดไป:</strong> แนะนำนำเงินลงทุนใหม่ (DCA) ไปเติมในหมวด <strong>"${maxUnder.label}"</strong> เป็นอันดับแรก (ยังต่ำกว่าเป้าหมายอยู่ <strong>${fmt(maxUnder.diff)}</strong>) เพื่อปรับสมดุลพอร์ตโดยไม่ต้องขายทำกำไรให้เสียค่าธรรมเนียม`;
+        } else {
+          adviceEl.innerHTML = `✅ <strong>พอร์ตสมดุลดีเยี่ยม:</strong> สัดส่วนหุ้นไทย หุ้นต่างประเทศ และสินทรัพย์ปลอดภัยสอดคล้องกับระดับความเสี่ยงที่คุณเลือกแล้ว`;
+        }
+      };
+
+      window.renderDcaPlanner = function() {
+        const target = Number(document.getElementById('dcaTargetInput').value) || 5000000;
+        const years = Math.max(1, Number(document.getElementById('dcaYearsInput').value) || 15);
+        const annualRate = (Number(document.getElementById('dcaRateInput').value) || 7.5) / 100;
+
+        const currentPortfolio = state.assets.reduce((s, a) => s + (Number(a.value) || 0), 0);
+        const r = annualRate / 12;
+        const n = years * 12;
+
+        const fvCurrent = currentPortfolio * Math.pow(1 + r, n);
+        const gap = Math.max(0, target - fvCurrent);
+        const monthlyDca = gap > 0 ? (gap * r) / (Math.pow(1 + r, n) - 1) : 0;
+
+        document.getElementById('dcaResultBox').innerHTML = `
+          <div class="flex justify-between">
+            <span class="text-slate-400">พอร์ตปัจจุบันเติบโตใน ${years} ปี:</span>
+            <span class="font-bold text-white ${numClass()}">${fmt(fvCurrent)}</span>
+          </div>
+          <div class="flex justify-between items-baseline pt-1">
+            <span class="text-slate-300 font-semibold">ต้องลงทุนเพิ่มเดือนละ:</span>
+            <span class="text-lg font-bold text-amber-400 ${numClass()}">${fmt(monthlyDca)} / ด.</span>
+          </div>
+          <p class="text-[11px] text-slate-400 pt-1">
+            ${monthlyDca === 0 ? '🎉 พอร์ตปัจจุบันของคุณมีแนวโน้มเติบโตถึงเป้าหมายได้เองโดยไม่ต้องเติมเงินเพิ่ม!' : `หากออมสม่ำเสมอเดือนละ ${fmt(monthlyDca)} พอร์ตจะถึงเป้าหมาย ${fmt(target)} ภายใน ${years} ปี`}
+          </p>
+        `;
+      };
+
+      // ==================== RENDER TAX & INSURANCE ====================
+      function renderTaxTab() {
+        const typeLabels = {
+          life: 'ประกันชีวิตทั่วไป',
+          health: 'ประกันสุขภาพ',
+          annuity: 'ประกันบำนาญ',
+          none: 'ไม่ลดหย่อนภาษี'
+        };
+
+        document.getElementById('insuranceGrid').innerHTML = state.insurances.map(ins => `
+          <div class="p-4 rounded-xl border border-slate-200 bg-white flex flex-col justify-between">
+            <div>
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700">${typeLabels[ins.type]}</span>
+                <button onclick="window.deleteInsurance('${ins.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm mt-2">${ins.name}</h3>
+              <p class="text-xs text-slate-500 mt-1">ทุนคุ้มครอง: <strong class="${numClass()}">${fmt(ins.coverage)}</strong></p>
+              <p class="text-xs text-slate-500">เบี้ยประกัน: <strong class="text-slate-900 ${numClass()}">${fmt(ins.premium)} / ปี</strong></p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+              <span class="text-[11px] font-semibold ${ins.paidThisYear ? 'text-emerald-600' : 'text-amber-600'}">
+                ${ins.paidThisYear ? '✅ นับสิทธิ์ลดหย่อนปีนี้แล้ว' : '⏳ รอชำระเบี้ยปีนี้'}
+              </span>
+              <button onclick="window.payInsurance('${ins.id}')" class="px-2.5 py-1 bg-slate-900 text-white rounded-lg text-[11px] font-semibold">ชำระเบี้ย</button>
+            </div>
+          </div>
+        `).join('');
+
+        document.getElementById('taxPvd').value = state.taxSettings.pvd;
+        document.getElementById('taxSso').value = state.taxSettings.sso;
+        document.getElementById('taxFamily').value = state.taxSettings.family;
+        document.getElementById('taxWht').value = state.taxSettings.wht;
+
+        window.renderTax();
+      }
+
+      window.saveTaxSettings = function() {
+        state.taxSettings.pvd = Number(document.getElementById('taxPvd').value) || 0;
+        state.taxSettings.sso = Number(document.getElementById('taxSso').value) || 0;
+        state.taxSettings.family = Number(document.getElementById('taxFamily').value) || 0;
+        state.taxSettings.wht = Number(document.getElementById('taxWht').value) || 0;
+        saveState();
+        window.renderAll();
+      };
+
+      window.renderTax = function() {
+        const tax = calculateTax();
+        document.getElementById('taxYearLabel').textContent = 'ปีภาษี ' + (Number(tax.yr) + 543);
+
+        const simRmf = Number(document.getElementById('simRmfSlider').value) || 0;
+        const simEsg = Number(document.getElementById('simEsgSlider').value) || 0;
+        document.getElementById('simRmfVal').textContent = fmt(simRmf);
+        document.getElementById('simEsgVal').textContent = fmt(simEsg);
+        document.getElementById('simTaxSaved').textContent = fmt(tax.taxSavedBySim);
+
+        const simResEl = document.getElementById('simNetResult');
+        if (tax.simNetPayableOrRefund <= 0) {
+          simResEl.textContent = 'ได้เงินคืน ' + fmt(Math.abs(tax.simNetPayableOrRefund));
+          simResEl.className = 'font-bold text-emerald-400 tabular-nums';
+        } else {
+          simResEl.textContent = 'ชำระเพิ่ม ' + fmt(tax.simNetPayableOrRefund);
+          simResEl.className = 'font-bold text-rose-400 tabular-nums';
+        }
+
+        document.getElementById('taxBreakdownContainer').innerHTML = `
+          <div class="border border-slate-200 rounded-xl overflow-hidden text-xs">
+            <div class="bg-slate-50 px-4 py-2.5 font-bold text-slate-800 border-b border-slate-200 flex justify-between">
+              <span>รายการคำนวณภาษีเงินได้บุคคลธรรมดา</span>
+              <span>จำนวนเงิน (บาท)</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              <div class="px-4 py-2.5 flex justify-between"><span>1. รายได้พึงประเมินสะสมทั้งปี</span><span class="font-bold ${numClass()}">${fmt(tax.totalRecordedIncome)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-slate-600"><span>2. หักค่าใช้จ่ายตามประเภทรายได้</span><span class="${numClass()}">-${fmt(tax.totalExpenseDeduction)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-slate-600"><span>3. ค่าลดหย่อนส่วนตัว + ครอบครัว + ประกันสังคม</span><span class="${numClass()}">-${fmt(tax.personalAllowance + tax.familyAllowance + tax.ssoAllowance)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-slate-600"><span>4. ประกันชีวิต + ประกันสุขภาพ (เพดาน 100,000)</span><span class="${numClass()}">-${fmt(tax.lifeAndHealthAllowed)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-indigo-700 font-medium"><span>5. กลุ่มเกษียณรวม: RMF + บำนาญ + PVD (เพดาน 500,000)</span><span class="${numClass()}">-${fmt(tax.retirementPool)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-emerald-700 font-medium"><span>6. กองทุน ThaiESG (แยกเพดาน 300,000)</span><span class="${numClass()}">-${fmt(tax.esgAllowed)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-slate-600"><span>7. ดอกเบี้ยสินเชื่อที่อยู่อาศัย (เพดาน 100,000)</span><span class="${numClass()}">-${fmt(tax.mortgageAllowed)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between bg-slate-50 font-bold"><span>เงินได้สุทธิ (Net Taxable Income)</span><span class="${numClass()}">${fmt(tax.baseNetTaxable)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between font-bold text-slate-900"><span>ภาษีที่คำนวณได้ตามขั้นบันได</span><span class="${numClass()}">${fmt(tax.baseTax)}</span></div>
+              <div class="px-4 py-2.5 flex justify-between text-indigo-700"><span>หัก ภาษีหัก ณ ที่จ่ายสะสม (WHT)</span><span class="${numClass()}">-${fmt(tax.wht)}</span></div>
+              <div class="px-4 py-3 flex justify-between font-bold text-sm ${tax.netPayableOrRefund <= 0 ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}">
+                <span>${tax.netPayableOrRefund <= 0 ? '🎉 สรุปปลายปี: ได้รับเงินคืนภาษี' : '📌 สรุปปลายปี: ภาษีที่ต้องชำระเพิ่ม'}</span>
+                <span class="${numClass()}">${fmt(Math.abs(tax.netPayableOrRefund))}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      // ==================== RENDER GOALS & PYRAMID ====================
+      function renderGoalsTab() {
+        const totalCash = state.accounts.reduce((s, a) => s + Number(a.balance), 0);
+        const totalInvest = state.assets.reduce((s, a) => s + Number(a.value), 0);
+
+        document.getElementById('goalsGrid').innerHTML = state.goals.map(g => {
+          const cur = g.source === 'CASH' ? totalCash : totalInvest;
+          const pct = Math.min(100, (cur / Math.max(1, Number(g.target))) * 100);
+          return `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white">
+              <div class="flex justify-between items-start">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${g.source === 'CASH' ? 'อ้างอิงเงินฝาก' : 'อ้างอิงพอร์ตลงทุน'}</span>
+                <button onclick="window.deleteGoal('${g.id}')" class="text-[11px] text-rose-500 hover:underline">ลบ</button>
+              </div>
+              <h3 class="font-bold text-slate-900 text-sm mt-2">${g.title}</h3>
+              <div class="mt-3">
+                <div class="flex justify-between text-xs mb-1">
+                  <span class="font-bold text-indigo-600 ${numClass()}">${fmt(cur)}</span>
+                  <span class="text-slate-500 ${numClass()}">เป้าหมาย ${fmt(g.target)} (${pct.toFixed(0)}%)</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-indigo-600" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const steps = [
+          { step: 'ขั้นที่ 1: สภาพคล่องและกระแสเงินสดเป็นบวก', done: totalCash > 0, desc: 'บันทึกรายรับ-รายจ่ายสม่ำเสมอ และควบคุมรายจ่ายให้น้อยกว่ารายรับ' },
+          { step: 'ขั้นที่ 2: เงินสำรองฉุกเฉิน 6 เดือน', done: totalCash >= 180000, desc: 'มีเงินสดสำรองในบัญชีสภาพคล่องสูงอย่างน้อย 6 เท่าของรายจ่ายจำเป็นต่อเดือน' },
+          { step: 'ขั้นที่ 3: โอนย้ายความเสี่ยง (ประกันชีวิต & สุขภาพ)', done: state.insurances.length > 0, desc: 'มีประกันสุขภาพและโรคร้ายแรงปกป้องพอร์ตไม่ให้ถูกทำลายเมื่อเจ็บป่วยหนัก' },
+          { step: 'ขั้นที่ 4: ปลดหนี้ดอกเบี้ยสูง & วางแผนภาษี', done: state.creditCards.every(c => c.balance < 50000), desc: 'ปิดหนี้บัตรเครดิตเต็มจำนวนทุกงวด และใช้สิทธิ์ลดหย่อนภาษี RMF / ThaiESG อย่างคุ้มค่า' },
+          { step: 'ขั้นที่ 5: สร้างความมั่งคั่งและอิสรภาพทางการเงิน', done: totalInvest >= 500000, desc: 'ลงทุนระยะยาวแบบ DCA ในหุ้นไทย หุ้นอเมริกา (USD) และสินทรัพย์คุณภาพตามเป้าหมายชีวิต' }
+        ];
+
+        document.getElementById('pyramidContainer').innerHTML = steps.map(s => `
+          <div class="p-3.5 rounded-xl border ${s.done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-3">
+            <div>
+              <p class="font-bold text-xs ${s.done ? 'text-emerald-900' : 'text-slate-800'}">${s.done ? '✅' : '⬜'} ${s.step}</p>
+              <p class="text-xs text-slate-600 mt-0.5">${s.desc}</p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${s.done ? 'bg-emerald-200 text-emerald-900' : 'bg-slate-200 text-slate-600'}">
+              ${s.done ? 'ผ่านเกณฑ์' : 'กำลังดำเนินการ'}
+            </span>
+          </div>
+        `).join('');
+      }
+
+      // ==================== CRUD & FULL-LOOP ACTIONS (WITH EDIT SUPPORT) ====================
+      function populateTxAccountDropdowns() {
+        const opts = [
+          ...state.accounts.map(a => `<option value="${a.id}">🏦 ${a.name} (${fmt(a.balance)})</option>`),
+          ...state.creditCards.map(c => `<option value="${c.id}">💳 บัตรเครดิต: ${c.name}</option>`)
+        ].join('');
+        document.getElementById('txAccount').innerHTML = opts;
+        document.getElementById('txDestAccount').innerHTML = state.accounts.map(a => `<option value="${a.id}">🏦 ${a.name}</option>`).join('');
+      }
+
+      window.openTxModal = function() {
+        document.getElementById('txModalTitle').textContent = 'บันทึกรายการเดินบัญชี';
+        document.getElementById('txEditId').value = '';
+        document.getElementById('txType').value = 'expense';
+        document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('txTitle').value = '';
+        document.getElementById('txAmount').value = '';
+        populateTxAccountDropdowns();
+        window.toggleTxFields();
+        window.openModal('txModal');
+      };
+
+      window.editTransaction = function(id) {
+        const t = state.transactions.find(item => item.id === id);
+        if (!t) return;
+        document.getElementById('txModalTitle').textContent = 'แก้ไขรายการเดินบัญชี';
+        document.getElementById('txEditId').value = t.id;
+        document.getElementById('txType').value = t.type;
+        document.getElementById('txDate').value = t.date;
+        document.getElementById('txTitle').value = t.title;
+        document.getElementById('txAmount').value = t.amount;
+        populateTxAccountDropdowns();
+        document.getElementById('txCategory').value = t.category || 'อาหารและเครื่องดื่ม';
+        document.getElementById('txAccount').value = t.accountId || '';
+        if (t.destAccountId) document.getElementById('txDestAccount').value = t.destAccountId;
+        window.toggleTxFields();
+        window.openModal('txModal');
+      };
+
+      window.toggleTxFields = function() {
+        const type = document.getElementById('txType').value;
+        document.getElementById('txDestGroup').classList.toggle('hidden', type !== 'transfer');
+        document.getElementById('txTaxGroup').classList.toggle('hidden', type === 'transfer');
+      };
+
+      function revertTxEffect(t) {
+        const srcAcc = state.accounts.find(a => a.id === t.accountId);
+        const srcCc = state.creditCards.find(c => c.id === t.accountId);
+        if (t.type === 'income' && srcAcc) srcAcc.balance -= Number(t.amount);
+        if (t.type === 'expense') {
+          if (srcAcc) srcAcc.balance += Number(t.amount);
+          if (srcCc) srcCc.balance = Math.max(0, srcCc.balance - Number(t.amount));
+        }
+        if (t.type === 'transfer') {
+          if (srcAcc) srcAcc.balance += Number(t.amount);
+          const dstAcc = state.accounts.find(a => a.id === t.destAccountId);
+          if (dstAcc) dstAcc.balance -= Number(t.amount);
+        }
+      }
+
+      function applyTxEffect(t) {
+        const srcAcc = state.accounts.find(a => a.id === t.accountId);
+        const srcCc = state.creditCards.find(c => c.id === t.accountId);
+        if (t.type === 'income' && srcAcc) srcAcc.balance += Number(t.amount);
+        if (t.type === 'expense') {
+          if (srcAcc) srcAcc.balance -= Number(t.amount);
+          if (srcCc) srcCc.balance += Number(t.amount);
+        }
+        if (t.type === 'transfer') {
+          if (srcAcc) srcAcc.balance -= Number(t.amount);
+          const dstAcc = state.accounts.find(a => a.id === t.destAccountId);
+          if (dstAcc) dstAcc.balance += Number(t.amount);
+        }
+      }
+
+      window.saveTransaction = function() {
+        const editId = document.getElementById('txEditId').value;
+        const type = document.getElementById('txType').value;
+        const date = document.getElementById('txDate').value;
+        const title = document.getElementById('txTitle').value.trim();
+        const amount = Number(document.getElementById('txAmount').value);
+        const category = type === 'transfer' ? 'โอนย้ายบัญชี' : document.getElementById('txCategory').value;
+        const accountId = document.getElementById('txAccount').value;
+        const destAccountId = type === 'transfer' ? document.getElementById('txDestAccount').value : '';
+
+        if (!title || !amount || amount <= 0) {
+          alert('กรุณากรอกชื่อรายการและจำนวนเงินให้ถูกต้อง');
+          return;
+        }
+
+        if (editId) {
+          const existing = state.transactions.find(item => item.id === editId);
+          if (existing) {
+            revertTxEffect(existing);
+            Object.assign(existing, { date, title, type, amount, category, accountId, destAccountId });
+            applyTxEffect(existing);
+          }
+        } else {
+          const newTx = { id: 'tx_' + Date.now(), date, title, type, amount, category, accountId, destAccountId };
+          applyTxEffect(newTx);
+          state.transactions.push(newTx);
+        }
+
+        saveState();
+        window.closeModal('txModal');
+        window.renderAll();
+      };
+
+      window.deleteTransaction = function(id) {
+        const idx = state.transactions.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        revertTxEffect(state.transactions[idx]);
+        state.transactions.splice(idx, 1);
+        saveState();
+        window.renderAll();
+      };
+
+      window.openAccountModal = function() {
+        document.getElementById('accModalTitle').textContent = 'เพิ่มบัญชีเงินฝาก';
+        document.getElementById('accEditId').value = '';
+        document.getElementById('accName').value = '';
+        document.getElementById('accType').value = 'ออมทรัพย์';
+        document.getElementById('accBalance').value = '0';
+        window.openModal('accountModal');
+      };
+
+      window.editAccount = function(id) {
+        const acc = state.accounts.find(a => a.id === id);
+        if (!acc) return;
+        document.getElementById('accModalTitle').textContent = 'แก้ไขบัญชีเงินฝาก';
+        document.getElementById('accEditId').value = acc.id;
+        document.getElementById('accName').value = acc.name;
+        document.getElementById('accType').value = acc.type;
+        document.getElementById('accBalance').value = acc.balance;
+        window.openModal('accountModal');
+      };
+
+      window.saveAccount = function() {
+        const editId = document.getElementById('accEditId').value;
+        const name = document.getElementById('accName').value.trim();
+        const type = document.getElementById('accType').value;
+        const balance = Number(document.getElementById('accBalance').value) || 0;
+        if (!name) return alert('กรุณากรอกชื่อบัญชี');
+
+        if (editId) {
+          const acc = state.accounts.find(a => a.id === editId);
+          if (acc) Object.assign(acc, { name, type, balance });
+        } else {
+          state.accounts.push({ id: 'acc_' + Date.now(), name, type, balance });
+        }
+        saveState();
+        window.closeModal('accountModal');
+        window.renderAll();
+      };
+
+      window.deleteAccount = function(id) {
+        if (!confirm('ยืนยันการลบบัญชีนี้?')) return;
+        state.accounts = state.accounts.filter(a => a.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      window.savePool = function() {
+        const name = document.getElementById('poolName').value.trim();
+        const limit = Number(document.getElementById('poolLimit').value) || 0;
+        if (!name || limit <= 0) return alert('กรุณากรอกชื่อกลุ่มและวงเงินรวม');
+        state.creditPools.push({ id: 'pool_' + Date.now(), name, limit });
+        saveState();
+        window.closeModal('poolModal');
+        window.renderAll();
+      };
+
+      window.deletePool = function(id) {
+        if (!confirm('ลบกลุ่มวงเงินร่วมนี้?')) return;
+        state.creditPools = state.creditPools.filter(p => p.id !== id);
+        state.creditCards.forEach(c => { if (c.poolId === id) c.poolId = ''; });
+        saveState();
+        window.renderAll();
+      };
+
+      window.openCreditCardModal = function() {
+        document.getElementById('ccPoolId').innerHTML = '<option value="">ไม่ผูกกลุ่ม (บัตรวงเงินเดี่ยว)</option>' +
+          state.creditPools.map(p => `<option value="${p.id}">🔗 ${p.name} (วงเงินรวม ${fmt(p.limit)})</option>`).join('');
+        window.toggleCcLimitInput();
+        window.openModal('ccModal');
+      };
+
+      window.toggleCcLimitInput = function() {
+        const hasPool = Boolean(document.getElementById('ccPoolId').value);
+        document.getElementById('ccLimitGroup').classList.toggle('opacity-40', hasPool);
+      };
+
+      window.saveCreditCard = function() {
+        const name = document.getElementById('ccName').value.trim();
+        const poolId = document.getElementById('ccPoolId').value;
+        const limit = poolId ? 0 : (Number(document.getElementById('ccLimit').value) || 0);
+        const balance = Number(document.getElementById('ccBalance').value) || 0;
+        const statementDay = Number(document.getElementById('ccStatementDay').value) || 15;
+        const dueDay = Number(document.getElementById('ccDueDay').value) || 5;
+        if (!name) return alert('กรุณากรอกชื่อหน้าบัตร');
+        state.creditCards.push({ id: 'cc_' + Date.now(), name, poolId, limit, balance, statementDay, dueDay });
+        saveState();
+        window.closeModal('ccModal');
+        window.renderAll();
+      };
+
+      window.deleteCreditCard = function(id) {
+        if (!confirm('ยืนยันการลบบัตรเครดิตใบนี้?')) return;
+        state.creditCards = state.creditCards.filter(c => c.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      window.payCreditCard = function(id) {
+        const cc = state.creditCards.find(c => c.id === id);
+        if (!cc || cc.balance <= 0) return alert('บัตรใบนี้ไม่มียอดค้างชำระ');
+        const payStr = prompt(`ระบุยอดชำระบิลบัตร ${cc.name} (ยอดค้าง ${cc.balance} บาท):`, cc.balance);
+        const pay = Number(payStr);
+        if (!pay || pay <= 0) return;
+
+        const mainAcc = state.accounts[0];
+        if (mainAcc) mainAcc.balance -= pay;
+        cc.balance = Math.max(0, cc.balance - pay);
+
+        state.transactions.push({
+          id: 'tx_' + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          title: `ชำระบิลบัตรเครดิต ${cc.name}`,
+          type: 'transfer',
+          amount: pay,
+          category: 'ชำระบัตรเครดิต',
+          accountId: mainAcc ? mainAcc.id : ''
+        });
+        saveState();
+        window.renderAll();
+      };
+
+      window.saveLoan = function() {
+        const name = document.getElementById('loanName').value.trim();
+        const type = document.getElementById('loanType').value;
+        const rate = Number(document.getElementById('loanRate').value) || 0;
+        const balance = Number(document.getElementById('loanBalance').value) || 0;
+        const minPay = Number(document.getElementById('loanMinPay').value) || 0;
+        if (!name) return alert('กรุณากรอกชื่อสินเชื่อ');
+        state.loans.push({ id: 'loan_' + Date.now(), name, type, rate, balance, minPay, ytdInterest: 0 });
+        saveState();
+        window.closeModal('loanModal');
+        window.renderAll();
+      };
+
+      window.deleteLoan = function(id) {
+        if (!confirm('ยืนยันการลบสินเชื่อนี้?')) return;
+        state.loans = state.loans.filter(l => l.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      window.payLoan = function(id) {
+        const loan = state.loans.find(l => l.id === id);
+        if (!loan || loan.balance <= 0) return;
+        const pay = Number(prompt(`ระบุยอดชำระค่างวด ${loan.name} (บาท):`, loan.minPay));
+        if (!pay || pay <= 0) return;
+
+        const monthlyInt = Math.round(loan.balance * (loan.rate / 100 / 12));
+        const principalPaid = Math.max(0, pay - monthlyInt);
+        loan.balance = Math.max(0, loan.balance - principalPaid);
+        loan.ytdInterest = (Number(loan.ytdInterest) || 0) + monthlyInt;
+
+        const mainAcc = state.accounts[0];
+        if (mainAcc) mainAcc.balance -= pay;
+
+        state.transactions.push({
+          id: 'tx_' + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          title: `จ่ายค่างวด ${loan.name} (ดอกเบี้ย ${fmt(monthlyInt)})`,
+          type: 'expense',
+          amount: pay,
+          category: 'ที่อยู่อาศัยและบิล',
+          accountId: mainAcc ? mainAcc.id : ''
+        });
+        saveState();
+        window.renderAll();
+      };
+
+      window.openAssetModal = function() {
+        document.getElementById('assetModalTitle').textContent = 'เพิ่มสินทรัพย์ลงทุน / หุ้นไทย / หุ้นอเมริกา (USD)';
+        document.getElementById('assetEditId').value = '';
+        document.getElementById('assetName').value = '';
+        document.getElementById('assetTicker').value = '';
+        document.getElementById('assetMarket').value = 'US_STOCK';
+        document.getElementById('assetTaxTag').value = 'NONE';
+        document.getElementById('assetUnits').value = '100';
+        document.getElementById('assetPrice').value = '56.20';
+        document.getElementById('assetCostUsd').value = '5200';
+        document.getElementById('assetYtdBuy').value = '0';
+        window.onAssetMarketChange();
+        window.openModal('assetModal');
+      };
+
+      window.editAsset = function(id) {
+        const a = state.assets.find(item => item.id === id);
+        if (!a) return;
+        document.getElementById('assetModalTitle').textContent = 'แก้ไขข้อมูลสินทรัพย์ลงทุน';
+        document.getElementById('assetEditId').value = a.id;
+        document.getElementById('assetName').value = a.name;
+        document.getElementById('assetTicker').value = a.ticker || '';
+        document.getElementById('assetMarket').value = a.market || 'FUND';
+        document.getElementById('assetClass').value = a.assetClass || 'global_equity';
+        document.getElementById('assetTaxTag').value = a.taxTag || 'NONE';
+        document.getElementById('assetUnits').value = a.units || 0;
+        document.getElementById('assetPrice').value = a.price || 0;
+        document.getElementById('assetCostUsd').value = a.costUsd || 0;
+        document.getElementById('assetCost').value = a.cost || 0;
+        document.getElementById('assetValue').value = a.value || 0;
+        document.getElementById('assetYtdBuy').value = a.ytdBuy || 0;
+        const isUs = a.market === 'US_STOCK';
+        document.getElementById('assetUsdCostGroup').classList.toggle('hidden', !isUs);
+        document.getElementById('assetPriceLabel').textContent = isUs ? 'ราคาตลาดต่อหน่วย (USD)' : 'ราคาตลาดต่อหน่วย (THB)';
+        if (isUs) {
+          document.getElementById('assetValueUsd').value = ((Number(a.units) || 0) * (Number(a.price) || 0)).toFixed(2);
+        }
+        window.openModal('assetModal');
+      };
+
+      window.onAssetMarketChange = function() {
+        const market = document.getElementById('assetMarket').value;
+        const isUs = market === 'US_STOCK';
+        document.getElementById('assetUsdCostGroup').classList.toggle('hidden', !isUs);
+        document.getElementById('assetPriceLabel').textContent = isUs ? 'ราคาตลาดต่อหน่วย (USD)' : 'ราคาตลาดต่อหน่วย (THB)';
+        if (market === 'TH_STOCK') document.getElementById('assetClass').value = 'thai_equity';
+        if (market === 'US_STOCK') document.getElementById('assetClass').value = 'global_equity';
+        if (market === 'GOLD') document.getElementById('assetClass').value = 'alt';
+        window.autoCalcAssetValue();
+      };
+
+      window.autoCalcAssetValue = function() {
+        const market = document.getElementById('assetMarket').value;
+        const units = Number(document.getElementById('assetUnits').value) || 0;
+        const price = Number(document.getElementById('assetPrice').value) || 0;
+        const fx = state.settings.fxRate || 34.50;
+
+        if (market === 'US_STOCK') {
+          const valUsd = units * price;
+          const costUsd = Number(document.getElementById('assetCostUsd').value) || 0;
+          document.getElementById('assetValueUsd').value = valUsd.toFixed(2);
+          document.getElementById('assetValue').value = Math.round(valUsd * fx);
+          if (costUsd > 0) {
+            document.getElementById('assetCost').value = Math.round(costUsd * fx);
+          }
+        } else {
+          if (units > 0 && price > 0) {
+            document.getElementById('assetValue').value = Math.round(units * price);
+          }
+        }
+      };
+
+      window.saveAsset = function() {
+        const editId = document.getElementById('assetEditId').value;
+        const name = document.getElementById('assetName').value.trim();
+        let ticker = document.getElementById('assetTicker').value.trim().toUpperCase();
+        const market = document.getElementById('assetMarket').value;
+        const assetClass = document.getElementById('assetClass').value;
+        const taxTag = document.getElementById('assetTaxTag').value;
+        const units = Number(document.getElementById('assetUnits').value) || 0;
+        const price = Number(document.getElementById('assetPrice').value) || 0;
+        const costUsd = market === 'US_STOCK' ? (Number(document.getElementById('assetCostUsd').value) || 0) : 0;
+        const cost = Number(document.getElementById('assetCost').value) || 0;
+        const value = Number(document.getElementById('assetValue').value) || 0;
+        const ytdBuy = Number(document.getElementById('assetYtdBuy').value) || 0;
+
+        if (!name) return alert('กรุณากรอกชื่อสินทรัพย์');
+        if (market === 'TH_STOCK' && ticker && !ticker.endsWith('.BK')) ticker += '.BK';
+
+        if (editId) {
+          const existing = state.assets.find(item => item.id === editId);
+          if (existing) {
+            Object.assign(existing, { name, ticker, market, assetClass, taxTag, units, price, costUsd, cost, value, ytdBuy });
+          }
+        } else {
+          state.assets.push({ id: 'ast_' + Date.now(), name, ticker, market, assetClass, taxTag, units, price, costUsd, cost, value, ytdBuy, lastSync: '' });
+        }
+
+        saveState();
+        window.closeModal('assetModal');
+        window.renderAll();
+      };
+
+      window.deleteAsset = function(id) {
+        if (!confirm('ยืนยันการลบสินทรัพย์นี้?')) return;
+        state.assets = state.assets.filter(a => a.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      window.dcaAsset = function(id) {
+        const asset = state.assets.find(a => a.id === id);
+        if (!asset) return;
+        const isUs = asset.market === 'US_STOCK';
+        const fx = state.settings.fxRate || 34.50;
+
+        if (isUs) {
+          const usdAmt = Number(prompt(`ระบุยอดซื้อเพิ่ม (+DCA) สำหรับ ${asset.name} เป็นดอลลาร์ (USD):`, 200));
+          if (!usdAmt || usdAmt <= 0) return;
+          const thbAmt = Math.round(usdAmt * fx);
+          asset.costUsd = Number(((Number(asset.costUsd) || (asset.cost / fx)) + usdAmt).toFixed(2));
+          asset.cost += thbAmt;
+          asset.value += thbAmt;
+          if (asset.price > 0) {
+            asset.units = Number(((Number(asset.units) || 0) + (usdAmt / asset.price)).toFixed(4));
+          }
+          const mainAcc = state.accounts[0];
+          if (mainAcc) mainAcc.balance -= thbAmt;
+          state.transactions.push({
+            id: 'tx_' + Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            title: `ลงทุน DCA: ${asset.name} (${fmtUsd(usdAmt)})`,
+            type: 'transfer',
+            amount: thbAmt,
+            category: 'การลงทุน',
+            accountId: mainAcc ? mainAcc.id : ''
+          });
+        } else {
+          const amt = Number(prompt(`ระบุยอดซื้อเพิ่ม (+DCA) สำหรับ ${asset.name} (บาท):`, 5000));
+          if (!amt || amt <= 0) return;
+          asset.cost += amt;
+          asset.value += amt;
+          if (asset.price > 0) {
+            asset.units = Number(((Number(asset.units) || 0) + (amt / asset.price)).toFixed(4));
+          }
+          if (asset.taxTag !== 'NONE') asset.ytdBuy = (Number(asset.ytdBuy) || 0) + amt;
+          const mainAcc = state.accounts[0];
+          if (mainAcc) mainAcc.balance -= amt;
+          state.transactions.push({
+            id: 'tx_' + Date.now(),
+            date: new Date().toISOString().split('T')[0],
+            title: `ลงทุน DCA: ${asset.name}`,
+            type: 'transfer',
+            amount: amt,
+            category: 'การลงทุน',
+            accountId: mainAcc ? mainAcc.id : ''
+          });
+        }
+
+        saveState();
+        window.renderAll();
+      };
+
+      window.dividendAsset = function(id) {
+        const asset = state.assets.find(a => a.id === id);
+        if (!asset) return;
+        const isUs = asset.market === 'US_STOCK';
+        const fx = state.settings.fxRate || 34.50;
+
+        let divThb = 0;
+        let titleStr = `รับเงินปันผล: ${asset.name}`;
+        if (isUs) {
+          const divUsd = Number(prompt(`ระบุยอดเงินปันผลสุทธิหลังหักภาษี ณ ที่จ่ายของ ${asset.name} (USD):`, 25));
+          if (!divUsd || divUsd <= 0) return;
+          divThb = Math.round(divUsd * fx);
+          titleStr = `รับเงินปันผล: ${asset.name} (${fmtUsd(divUsd)})`;
+        } else {
+          divThb = Number(prompt(`ระบุยอดเงินปันผลสุทธิที่ได้รับจาก ${asset.name} (บาท):`, 1500));
+          if (!divThb || divThb <= 0) return;
+        }
+
+        const mainAcc = state.accounts[0];
+        if (mainAcc) mainAcc.balance += divThb;
+
+        state.transactions.push({
+          id: 'tx_' + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          title: titleStr,
+          type: 'income',
+          amount: divThb,
+          category: 'เงินปันผล/ดอกเบี้ย',
+          accountId: mainAcc ? mainAcc.id : ''
+        });
+        saveState();
+        window.renderAll();
+      };
+
+      window.saveInsurance = function() {
+        const name = document.getElementById('insName').value.trim();
+        const type = document.getElementById('insType').value;
+        const premium = Number(document.getElementById('insPremium').value) || 0;
+        const coverage = Number(document.getElementById('insCoverage').value) || 0;
+        if (!name) return alert('กรุณากรอกชื่อแบบประกัน');
+        state.insurances.push({ id: 'ins_' + Date.now(), name, type, premium, coverage, paidThisYear: true });
+        saveState();
+        window.closeModal('insuranceModal');
+        window.renderAll();
+      };
+
+      window.deleteInsurance = function(id) {
+        if (!confirm('ยืนยันการลบกรมธรรม์นี้?')) return;
+        state.insurances = state.insurances.filter(i => i.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      window.payInsurance = function(id) {
+        const ins = state.insurances.find(i => i.id === id);
+        if (!ins) return;
+        if (!confirm(`ยืนยันชำระเบี้ยประกัน ${ins.name} จำนวน ${fmt(ins.premium)} จากบัญชีหลัก?`)) return;
+
+        ins.paidThisYear = true;
+        const mainAcc = state.accounts[0];
+        if (mainAcc) mainAcc.balance -= ins.premium;
+
+        state.transactions.push({
+          id: 'tx_' + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          title: `ชำระเบี้ยประกัน: ${ins.name}`,
+          type: 'expense',
+          amount: ins.premium,
+          category: 'ประกันภัย',
+          accountId: mainAcc ? mainAcc.id : ''
+        });
+        saveState();
+        window.renderAll();
+      };
+
+      window.saveRecurring = function() {
+        const title = document.getElementById('recTitle').value.trim();
+        const type = document.getElementById('recType').value;
+        const amount = Number(document.getElementById('recAmount').value) || 0;
+        const category = document.getElementById('recCategory').value;
+        if (!title || amount <= 0) return alert('กรุณากรอกข้อมูลให้ครบถ้วน');
+        state.recurring.push({ id: 'rec_' + Date.now(), title, type, amount, category });
+        saveState();
+        window.closeModal('recurringModal');
+        window.renderAll();
+      };
+
+      window.executeRecurring = function(id) {
+        const rec = state.recurring.find(r => r.id === id);
+        if (!rec) return;
+        const mainAcc = state.accounts[0];
+        if (mainAcc) {
+          if (rec.type === 'income') mainAcc.balance += rec.amount;
+          else mainAcc.balance -= rec.amount;
+        }
+        state.transactions.push({
+          id: 'tx_' + Date.now(),
+          date: new Date().toISOString().split('T')[0],
+          title: rec.title,
+          type: rec.type,
+          amount: rec.amount,
+          category: rec.category,
+          accountId: mainAcc ? mainAcc.id : ''
+        });
+        saveState();
+        window.renderAll();
+        alert(`บันทึกรายการ "${rec.title}" เรียบร้อยแล้ว`);
+      };
+
+      window.saveGoal = function() {
+        const title = document.getElementById('goalTitle').value.trim();
+        const target = Number(document.getElementById('goalTarget').value) || 0;
+        const source = document.getElementById('goalSource').value;
+        if (!title || target <= 0) return alert('กรุณากรอกข้อมูลเป้าหมาย');
+        state.goals.push({ id: 'g_' + Date.now(), title, target, source });
+        saveState();
+        window.closeModal('goalModal');
+        window.renderAll();
+      };
+
+      window.deleteGoal = function(id) {
+        state.goals = state.goals.filter(g => g.id !== id);
+        saveState();
+        window.renderAll();
+      };
+
+      // ==================== CSV & JSON BACKUP ====================
+      window.downloadSampleCsv = function() {
+        const lines = [
+          'date,title,type,amount,category',
+          '2026-11-15,เงินเดือนโบนัส,income,45000,40(1)-(2) เงินเดือน/โบนัส',
+          '2026-11-16,ค่าอาหารกลางวัน,expense,350,อาหารและเครื่องดื่ม'
+        ];
+        const csv = lines.join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'WealthLoop_Sample_Statement.csv';
+        a.click();
+      };
+
+      window.handleCsvUpload = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          const lines = e.target.result.split(/\r?\n/).slice(1);
+          let count = 0;
+          const mainAcc = state.accounts[0];
+          lines.forEach(line => {
+            if (!line.trim()) return;
+            const [date, title, type, amtStr, category] = line.split(',');
+            const amount = Number(amtStr);
+            if (date && title && amount > 0) {
+              const txType = (type || '').trim() === 'income' ? 'income' : 'expense';
+              if (mainAcc) {
+                if (txType === 'income') mainAcc.balance += amount;
+                else mainAcc.balance -= amount;
+              }
+              state.transactions.push({
+                id: 'tx_' + Date.now() + '_' + count,
+                date: date.trim(),
+                title: title.trim(),
+                type: txType,
+                amount,
+                category: (category || 'ทั่วไป').trim(),
+                accountId: mainAcc ? mainAcc.id : ''
+              });
+              count++;
+            }
+          });
+          saveState();
+          window.closeModal('dataModal');
+          window.renderAll();
+          alert(`นำเข้าข้อมูลจาก CSV สำเร็จจำนวน ${count} รายการ`);
+        };
+        reader.readAsText(file);
+      };
+
+      window.exportJson = function() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `WealthLoop_Backup_${new Date().toISOString().split('T')[0]}.json`;
+        a.click();
+      };
+
+      window.importJson = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          try {
+            const imported = JSON.parse(e.target.result);
+            state = Object.assign(JSON.parse(JSON.stringify(defaultState)), imported);
+            saveState();
+            window.closeModal('dataModal');
+            window.renderAll();
+            alert('กู้คืนข้อมูลสำเร็จเรียบร้อยแล้ว');
+          } catch (err) {
+            alert('ไฟล์ JSON ไม่ถูกต้อง');
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      window.loadDemoData = function() {
+        if (!confirm('โหลดข้อมูลตัวอย่างทับข้อมูลปัจจุบัน?')) return;
+        state = JSON.parse(JSON.stringify(defaultState));
+        saveState();
+        window.closeModal('dataModal');
+        window.renderAll();
+      };
+
+      window.resetAllData = function() {
+        if (!confirm('ยืนยันล้างข้อมูลทั้งหมดเพื่อเริ่มต้นใช้งานจริง?')) return;
+        state = {
+          settings: state.settings,
+          taxSettings: { pvd: 0, sso: 0, family: 0, wht: 0 },
+          netWorthHistory: [],
+          accounts: [{ id: 'acc_main', name: 'บัญชีเงินฝากหลัก', type: 'ออมทรัพย์', balance: 0 }],
+          creditPools: [],
+          creditCards: [],
+          loans: [],
+          assets: [],
+          insurances: [],
+          recurring: [],
+          goals: [],
+          transactions: []
+        };
+        saveState();
+        window.closeModal('dataModal');
+        window.renderAll();
+      };
+
+      // ==================== MASTER RENDER ====================
+      window.renderAll = function() {
+        renderDashboard();
+        renderCashflowTab();
+        renderDebtsTab();
+        renderPortfolioTab();
+        renderTaxTab();
+        renderGoalsTab();
+      };
+
+      // Init
+      document.getElementById('pinAutoLock').checked = Boolean(state.settings.autoLock);
+      if (state.settings.autoLock) {
+        window.lockScreen();
+      }
+      window.renderAll();
+    })();
+  </script>
+</body>
+</html>
